@@ -59,7 +59,7 @@ export default function ModeTransition({ isTriggered, onComplete, targetMode }) 
                <motion.div 
                  initial={{ scale: 0, opacity: 1 }} 
                  animate={{ scale: 20, opacity: 0 }} 
-                 transition={{ duration: 0.5, ease: "easeOut", delay: 0.1 }} 
+                 transition={{ duration: 0.5, ease: "easeOut" }} 
                  className="absolute w-10 h-10 bg-white rounded-full"
                />
                
@@ -76,7 +76,7 @@ export default function ModeTransition({ isTriggered, onComplete, targetMode }) 
                    key={i}
                    initial={{ x: 0, y: 0, rotate: 0, opacity: 0.8 }}
                    animate={{ x: shard.x, y: shard.y, rotate: shard.r, opacity: 0 }}
-                   transition={{ duration: 0.6, ease: "easeOut", delay: 0.1 }}
+                   transition={{ duration: 0.6, ease: "easeOut" }}
                    className="absolute inset-[-20%] w-[140%] h-[140%] bg-white"
                    style={{ clipPath: shard.clip }}
                  />

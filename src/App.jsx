@@ -136,8 +136,8 @@ function App() {
       {isTransitioning && setTimeout(() => setIsTransitioning(false), 1600) && null}
 
       {/* SFX Audio */}
-      <audio ref={sfxRef} src="./transition-sfx.mp3" style={{ display: 'none' }} />
-      <audio ref={glassSfxRef} src="./glass-sfx.mp3" style={{ display: 'none' }} />
+      <audio ref={sfxRef} src="./transition-sfx.mp3" preload="auto" style={{ display: 'none' }} />
+      <audio ref={glassSfxRef} src="./glass-sfx.mp3" preload="auto" style={{ display: 'none' }} />
     </div>
   );
 }
