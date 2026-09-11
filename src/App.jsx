@@ -49,31 +49,23 @@ function App() {
     }
   };
 
-  const nextMode = getNextMode(mode);
-  
-  const getButtonStyles = () => {
-    if (mode === 'professional') {
-      return {
-        bgClass: 'bg-yellow-400 text-black border-black hover:bg-black hover:text-yellow-400',
-        shadow: 'shadow-[-4px_4px_0_#fff] md:shadow-[4px_4px_0_#fff]',
-        text: 'SWITCH TO ME TIME'
-      };
-    } else if (mode === 'hobby') {
-      return {
-        bgClass: 'bg-[#00A8E8] text-white border-white hover:bg-white hover:text-[#00A8E8]',
-        shadow: 'shadow-[-4px_4px_0_#00A8E8] md:shadow-[4px_4px_0_#00A8E8]',
-        text: 'ENTER METAVERSE'
-      };
-    } else {
-      return {
-        bgClass: 'bg-[#e50000] text-white border-white hover:bg-white hover:text-[#e50000]',
-        shadow: 'shadow-[-4px_4px_0_#e50000] md:shadow-[4px_4px_0_#e50000]',
-        text: 'RETURN TO REALITY'
-      };
+  const btnStyles = {
+    professional: {
+      bg: 'bg-yellow-400 text-black border-black hover:bg-black hover:text-yellow-400',
+      shadow: 'shadow-[-4px_4px_0_#fff] md:shadow-[4px_4px_0_#fff]',
+      text: 'PRO MODE'
+    },
+    hobby: {
+      bg: 'bg-[#00A8E8] text-white border-white hover:bg-white hover:text-[#00A8E8]',
+      shadow: 'shadow-[-4px_4px_0_#00A8E8] md:shadow-[4px_4px_0_#00A8E8]',
+      text: 'ME TIME'
+    },
+    metaverse: {
+      bg: 'bg-[#e50000] text-white border-white hover:bg-white hover:text-[#e50000]',
+      shadow: 'shadow-[-4px_4px_0_#e50000] md:shadow-[4px_4px_0_#e50000]',
+      text: 'METAVERSE'
     }
   };
-
-  const btnStyles = getButtonStyles();
 
   return (
     <div className={`min-h-screen relative overflow-hidden transition-colors duration-1000 ${mode === 'hobby' ? 'bg-[#050505]' : mode === 'metaverse' ? 'bg-[#1a0000]' : 'bg-black'}`}>
@@ -85,14 +77,19 @@ function App() {
       />
 
       {/* Button Switch Mode */}
-      <div className="fixed bottom-24 right-0 md:bottom-12 md:right-12 z-50">
-        <button 
-          onClick={() => switchMode(nextMode)}
-          className={`flex items-center gap-2 pl-3 pr-5 py-3 md:px-6 md:py-4 font-black italic uppercase tracking-wider border-2 border-r-0 md:border-r-2 transition-transform duration-500 ease-out translate-x-[calc(100%-3rem)] hover:translate-x-0 active:translate-x-0 md:translate-x-0 rounded-l-xl md:rounded-none ${btnStyles.bgClass} ${btnStyles.shadow}`}
-        >
-          <span className="text-lg md:hidden">◀</span>
-          <span className="whitespace-nowrap">{btnStyles.text}</span>
-        </button>
+      <div className="fixed bottom-24 right-0 md:bottom-12 md:right-12 z-50 flex flex-col items-end gap-3 pointer-events-none">
+        {['professional', 'hobby', 'metaverse'].map(m => (
+          mode !== m && (
+            <button 
+              key={m}
+              onClick={() => switchMode(m)}
+              className={`pointer-events-auto flex items-center gap-2 pl-3 pr-5 py-2 md:px-6 md:py-3 font-black italic uppercase tracking-wider border-2 border-r-0 md:border-r-2 transition-transform duration-500 ease-out translate-x-[calc(100%-2rem)] hover:translate-x-0 rounded-l-xl md:rounded-none ${btnStyles[m].bg} ${btnStyles[m].shadow}`}
+            >
+              <span className="text-sm md:hidden">◀</span>
+              <span className="whitespace-nowrap text-sm md:text-base">{btnStyles[m].text}</span>
+            </button>
+          )
+        ))}
       </div>
 
       {/* Music Player handles its own mode styling now */}

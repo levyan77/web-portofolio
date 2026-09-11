@@ -40,10 +40,13 @@ export default function PhantomRunner({ onBack }) {
   }, [gameState]);
 
   // Jump logic
-  const jump = () => {
+  const jump = (e) => {
+    if (e && typeof e.preventDefault === 'function') {
+        // Just to prevent default if needed, but not on all touch events to avoid breaking scrolling
+    }
     if (gameState === 'playing' && !isJumping) {
       setIsJumping(true);
-      setTimeout(() => setIsJumping(false), 500); // Jump duration matches CSS animation
+      setTimeout(() => setIsJumping(false), 650); // Increased jump duration for mobile
     } else if (gameState === 'start' || gameState === 'gameover') {
       setScore(0);
       setGameState('playing');
@@ -72,31 +75,31 @@ export default function PhantomRunner({ onBack }) {
         </button>
       </div>
 
-      <div className="w-[95%] md:w-full max-w-3xl bg-black border-4 border-white p-4 md:p-8 shadow-[10px_10px_0_#e50000] relative z-10 overflow-hidden" onClick={jump}>
-        <div className="absolute -top-4 -left-4 bg-white text-black font-black text-sm md:text-xl px-4 py-1 border-4 border-black transform -rotate-6 z-20">
+      <div className="w-[95%] md:w-full max-w-3xl bg-black border-4 border-white p-4 md:p-8 shadow-[10px_10px_0_#e50000] relative z-10 mt-4" onPointerDown={jump}>
+        <div className="absolute -top-6 left-2 md:-top-4 md:-left-4 bg-white text-black font-black text-xs md:text-xl px-2 md:px-4 py-1 border-2 md:border-4 border-black transform -rotate-6 z-20 whitespace-nowrap">
           PHANTOM RUNNER
         </div>
 
-        <div className="absolute top-4 right-4 text-white font-black text-2xl z-20">
+        <div className="absolute top-2 right-2 md:top-4 md:right-4 text-white font-black text-lg md:text-2xl z-20">
           SCORE: {Math.floor(score / 10).toString().padStart(5, '0')}
         </div>
 
         {/* Game Area */}
-        <div className="w-full h-64 border-b-8 border-white relative mt-12 bg-[#1a0000]">
+        <div className="w-full h-64 border-b-8 border-white relative mt-12 bg-[#1a0000] overflow-hidden">
           
           {/* Player */}
           <div 
             ref={playerRef}
-            className={`absolute bottom-0 left-12 w-12 h-12 bg-white border-4 border-black z-10 ${isJumping ? 'animate-jump' : ''}`}
+            className={`absolute bottom-0 left-6 md:left-12 w-10 md:w-12 h-10 md:h-12 bg-white border-4 border-black z-10 ${isJumping ? 'animate-jump' : ''}`}
             style={{
-              transition: 'bottom 0.2s cubic-bezier(0.4, 0, 0.2, 1)',
+              transition: 'bottom 0.1s linear',
             }}
           >
              {/* Simple face */}
              <div className="w-full h-full relative">
                 <div className="absolute top-2 left-2 w-2 h-2 bg-black"></div>
                 <div className="absolute top-2 right-2 w-2 h-2 bg-black"></div>
-                <div className="absolute bottom-2 left-2 w-8 h-2 bg-[#e50000]"></div>
+                <div className="absolute bottom-1 left-1 w-6 md:w-8 h-2 bg-[#e50000]"></div>
              </div>
           </div>
 
@@ -104,8 +107,8 @@ export default function PhantomRunner({ onBack }) {
           {gameState === 'playing' && (
             <div 
               ref={obstacleRef}
-              className="absolute bottom-0 w-8 h-16 bg-[#e50000] border-4 border-black animate-slide-left z-10"
-              style={{ right: '-2rem' }}
+              className="absolute bottom-0 w-6 md:w-8 h-12 md:h-16 bg-[#e50000] border-4 border-black animate-slide-left z-10"
+              style={{ right: '-3rem' }}
             >
               {/* Spike details */}
                <div className="w-full h-full bg-[repeating-linear-gradient(45deg,transparent,transparent_5px,black_5px,black_10px)] opacity-30"></div>
@@ -119,13 +122,13 @@ export default function PhantomRunner({ onBack }) {
           {/* States Overlays */}
           {gameState === 'start' && (
             <div className="absolute inset-0 flex items-center justify-center bg-black/80 z-20">
-              <p className="text-white font-black text-2xl md:text-4xl italic animate-pulse">PRESS SPACE TO JUMP</p>
+              <p className="text-white font-black text-xl md:text-4xl italic animate-pulse px-4 text-center">TAP OR PRESS SPACE</p>
             </div>
           )}
           {gameState === 'gameover' && (
             <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/80 z-20">
               <p className="text-[#e50000] font-black text-3xl md:text-5xl italic mb-2">AMBUSHED!</p>
-              <p className="text-white font-bold mb-4">Final Score: {Math.floor(score / 10)}</p>
+              <p className="text-white font-bold mb-4 text-lg">Final Score: {Math.floor(score / 10)}</p>
               <button className="bg-white text-black px-6 py-2 font-black italic border-2 border-black hover:bg-[#e50000] hover:text-white transition-colors">
                 RETRY
               </button>
@@ -137,20 +140,25 @@ export default function PhantomRunner({ onBack }) {
       <style dangerouslySetInnerHTML={{__html: `
         @keyframes jump {
           0% { bottom: 0; }
-          40% { bottom: 120px; }
-          50% { bottom: 130px; }
-          60% { bottom: 120px; }
+          40% { bottom: 130px; }
+          50% { bottom: 140px; }
+          60% { bottom: 130px; }
           100% { bottom: 0; }
         }
         .animate-jump {
-          animation: jump 0.5s ease-in-out forwards;
+          animation: jump 0.65s cubic-bezier(0.4, 0, 0.2, 1) forwards;
         }
         @keyframes slide-left {
-          0% { right: -2rem; }
-          100% { right: 100%; }
+          0% { right: -3rem; }
+          100% { right: 110%; }
         }
         .animate-slide-left {
-          animation: slide-left 1.5s linear infinite;
+          animation: slide-left 1.2s linear infinite;
+        }
+        @media (max-width: 768px) {
+          .animate-slide-left {
+            animation: slide-left 1.0s linear infinite;
+          }
         }
       `}} />
     </div>
