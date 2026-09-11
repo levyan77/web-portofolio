@@ -86,38 +86,38 @@ export default function MetaverseMode() {
         initial={{ scale: 1.2, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
         transition={{ duration: 0.8, type: "spring" }}
-        className="flex flex-col items-center gap-10 max-w-4xl w-full mx-auto mt-10"
+        className="flex flex-col items-center gap-10 max-w-4xl w-full mx-auto mt-16 md:mt-10"
       >
-        <div className="relative inline-block rotate-[-3deg] transform-gpu">
-          <div className="absolute -inset-4 bg-black transform rotate-2"></div>
-          <div className="absolute -inset-4 bg-white transform -rotate-1"></div>
-          <h1 className="text-5xl md:text-8xl font-black uppercase text-black relative z-10 px-4 py-2" style={{ fontFamily: 'Impact, sans-serif' }}>
+        <div className="relative inline-block rotate-[-3deg] transform-gpu max-w-[90vw]">
+          <div className="absolute -inset-2 md:-inset-4 bg-black transform rotate-2"></div>
+          <div className="absolute -inset-2 md:-inset-4 bg-white transform -rotate-1"></div>
+          <h1 className="text-[13vw] sm:text-6xl md:text-8xl font-black uppercase text-black relative z-10 px-2 md:px-4 py-1 md:py-2" style={{ fontFamily: 'Impact, sans-serif' }}>
             METAVERSE
           </h1>
-          <div className="absolute -bottom-10 right-0 bg-[#e50000] text-white px-4 py-1 text-2xl font-black italic shadow-[-5px_5px_0_black] transform rotate-6 border-4 border-black">
+          <div className="absolute -bottom-6 md:-bottom-10 -right-2 md:right-0 bg-[#e50000] text-white px-2 md:px-4 py-1 text-sm sm:text-lg md:text-2xl font-black italic shadow-[-3px_3px_0_black] md:shadow-[-5px_5px_0_black] transform rotate-6 border-2 md:border-4 border-black whitespace-nowrap z-20">
             ALL-OUT ATTACK
           </div>
         </div>
 
-        <div className="mt-20 w-full max-w-2xl bg-black border-4 border-white p-8 shadow-[10px_10px_0_#e50000] transform skew-x-[-2deg] relative z-10">
-          <div className="absolute -top-6 -left-6 bg-white text-black font-black text-xl px-4 py-1 border-4 border-black transform -rotate-6">
+        <div className="mt-16 md:mt-20 w-[95%] md:w-full max-w-2xl bg-black border-2 md:border-4 border-white p-4 md:p-8 shadow-[5px_5px_0_#e50000] md:shadow-[10px_10px_0_#e50000] transform skew-x-[-2deg] relative z-10">
+          <div className="absolute -top-4 md:-top-6 -left-2 md:-left-6 bg-white text-black font-black text-xs sm:text-sm md:text-xl px-2 md:px-4 py-1 border-2 md:border-4 border-black transform -rotate-6 whitespace-nowrap z-20">
             COMBAT SIMULATOR
           </div>
 
-          <div className="text-center mt-6 mb-8 text-white">
-            {gameState === 'start' && <p className="text-xl italic font-bold">The enemy is vulnerable! Mash Spacebar or Click rapidly!</p>}
+          <div className="text-center mt-6 md:mt-6 mb-4 md:mb-8 text-white">
+            {gameState === 'start' && <p className="text-sm md:text-xl italic font-bold">The enemy is vulnerable! Mash Spacebar or Click rapidly!</p>}
             {gameState === 'playing' && (
               <div className="flex flex-col items-center gap-2">
-                <p className="text-4xl font-black text-white">{timeLeft}s</p>
-                <p className="text-lg text-gray-400 uppercase tracking-widest font-bold">Time Remaining</p>
+                <p className="text-3xl md:text-4xl font-black text-white">{timeLeft}s</p>
+                <p className="text-xs md:text-lg text-gray-400 uppercase tracking-widest font-bold">Time Remaining</p>
               </div>
             )}
-            {gameState === 'won' && <p className="text-2xl font-black text-[#e50000] animate-pulse">ENEMY DEFEATED!</p>}
-            {gameState === 'lost' && <p className="text-2xl font-black text-gray-400">NOT ENOUGH DAMAGE!</p>}
+            {gameState === 'won' && <p className="text-xl md:text-2xl font-black text-[#e50000] animate-pulse">ENEMY DEFEATED!</p>}
+            {gameState === 'lost' && <p className="text-xl md:text-2xl font-black text-gray-400">NOT ENOUGH DAMAGE!</p>}
           </div>
 
           {/* Progress Bar */}
-          <div className="w-full h-12 bg-white/10 border-2 border-white relative overflow-hidden my-8 shadow-inner transform skew-x-[-10deg]">
+          <div className="w-full h-8 md:h-12 bg-white/10 border-2 border-white relative overflow-hidden my-4 md:my-8 shadow-inner transform skew-x-[-10deg]">
             <motion.div 
               className="absolute top-0 left-0 h-full bg-[#e50000]"
               initial={{ width: 0 }}
@@ -126,16 +126,16 @@ export default function MetaverseMode() {
             >
                <div className="w-full h-full bg-[repeating-linear-gradient(45deg,transparent,transparent_10px,black_10px,black_20px)] opacity-20"></div>
             </motion.div>
-            <div className="absolute inset-0 flex items-center justify-center mix-blend-difference text-white font-black text-2xl z-10">
+            <div className="absolute inset-0 flex items-center justify-center mix-blend-difference text-white font-black text-xl md:text-2xl z-10">
               {score}%
             </div>
           </div>
 
-          <div className="flex justify-center mt-8">
+          <div className="flex justify-center mt-6 md:mt-8">
             {gameState === 'start' || gameState === 'lost' || gameState === 'won' ? (
               <button 
                 onClick={startGame}
-                className="bg-white text-black text-3xl font-black italic px-10 py-4 transform rotate-2 hover:rotate-0 hover:bg-[#e50000] hover:text-white transition-all border-4 border-black shadow-[5px_5px_0_black]"
+                className="bg-white text-black text-lg md:text-3xl font-black italic px-6 md:px-10 py-2 md:py-4 transform rotate-2 hover:rotate-0 hover:bg-[#e50000] hover:text-white transition-all border-2 md:border-4 border-black shadow-[3px_3px_0_black] md:shadow-[5px_5px_0_black] w-[90%] md:w-auto"
               >
                 {gameState === 'start' ? 'INITIATE ATTACK' : 'TRY AGAIN'}
               </button>
@@ -143,7 +143,7 @@ export default function MetaverseMode() {
               <motion.button 
                 whileTap={{ scale: 0.9, rotate: Math.random() * 10 - 5 }}
                 onClick={hit}
-                className="bg-[#e50000] text-white text-5xl font-black italic px-16 py-8 border-8 border-white shadow-[10px_10px_0_black] select-none touch-manipulation"
+                className="bg-[#e50000] text-white text-3xl md:text-5xl font-black italic px-10 md:px-16 py-4 md:py-8 border-4 md:border-8 border-white shadow-[5px_5px_0_black] md:shadow-[10px_10px_0_black] select-none touch-manipulation w-[90%] md:w-auto"
               >
                 MASH!
               </motion.button>
@@ -173,11 +173,11 @@ export default function MetaverseMode() {
                initial={{ x: -1000, skewX: -30 }}
                animate={{ x: 0, skewX: -10 }}
                transition={{ type: "spring", damping: 12, delay: 0.3 }}
-               className="relative z-10 bg-black text-white px-12 py-6 border-y-8 border-white shadow-[20px_20px_0_rgba(0,0,0,0.5)] flex flex-col items-center"
+               className="relative z-10 bg-black text-white px-6 md:px-12 py-4 md:py-6 border-y-4 md:border-y-8 border-white shadow-[10px_10px_0_rgba(0,0,0,0.5)] md:shadow-[20px_20px_0_rgba(0,0,0,0.5)] flex flex-col items-center max-w-[100vw] overflow-hidden"
              >
-                <h2 className="text-6xl md:text-8xl font-black italic mb-2 tracking-tighter">THE SHOW'S OVER</h2>
-                <div className="w-full h-2 bg-[#e50000] mb-4"></div>
-                <p className="text-xl font-bold tracking-widest text-gray-400">FATAL STRIKE SUCCESSFUL</p>
+                <h2 className="text-4xl sm:text-6xl md:text-8xl font-black italic mb-1 md:mb-2 tracking-tighter whitespace-nowrap">THE SHOW'S OVER</h2>
+                <div className="w-full h-1 md:h-2 bg-[#e50000] mb-2 md:mb-4"></div>
+                <p className="text-sm md:text-xl font-bold tracking-widest text-gray-400">FATAL STRIKE SUCCESSFUL</p>
              </motion.div>
 
              {/* Stars */}
@@ -192,7 +192,7 @@ export default function MetaverseMode() {
                     rotate: 360 
                   }}
                   transition={{ duration: 1, delay: 0.4 + (i * 0.1) }}
-                  className="absolute text-[#facc15] text-8xl z-10 drop-shadow-[0_0_20px_#facc15]"
+                  className="absolute text-[#facc15] text-4xl md:text-8xl z-10 drop-shadow-[0_0_10px_#facc15] md:drop-shadow-[0_0_20px_#facc15]"
                 >
                   ★
                 </motion.div>
