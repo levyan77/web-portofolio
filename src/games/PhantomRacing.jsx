@@ -244,14 +244,14 @@ export default function PhantomRacing({ onBack }) {
 
         {/* Pseudo-3D Game Area */}
         <div 
-          className="w-full h-[60vh] min-h-[400px] mt-4 bg-[#87CEEB] relative overflow-hidden border-b-[8px] border-black"
-          style={{ perspective: '400px', perspectiveOrigin: '50% 40%' }}
+          className="w-full h-[50vh] md:h-[60vh] min-h-[300px] md:min-h-[400px] mt-4 bg-[#87CEEB] relative overflow-hidden border-b-[8px] border-black"
+          style={{ perspective: '500px', perspectiveOrigin: '50% 40%' }}
           onTouchMove={handleTouchMove}
           onTouchStart={handleTouchMove}
         >
           {/* Background / Sky */}
           <div className="absolute inset-0 overflow-hidden pointer-events-none">
-            <div ref={bgRef} className="absolute top-[-10%] left-[-50%] w-[200%] h-[60%] bg-gradient-to-b from-[#1a0000] to-[#4a0000] z-0 border-b-2 border-black">
+            <div ref={bgRef} className="absolute top-[-10%] left-[-50%] w-[200%] h-[60%] bg-gradient-to-b from-[#1a0000] to-[#4a0000] z-0 border-b-2 border-black" style={{ willChange: 'transform' }}>
               <div className="absolute bottom-0 left-0 w-full h-[60%] flex items-end opacity-80">
                  {[...Array(30)].map((_, i) => (
                    <div key={i} className="bg-[#2a0000]" style={{ width: `${(i%5)+4}%`, height: `${(i*13)%80 + 20}%`, clipPath: 'polygon(50% 0%, 0% 100%, 100% 100%)', marginLeft: '-2%' }}></div>
@@ -272,22 +272,22 @@ export default function PhantomRacing({ onBack }) {
           </div>
 
           {/* Ground Plane */}
-          <div ref={roadRef} className="absolute bottom-0 left-1/2 w-[300%] h-[150%] z-10" style={{ transformOrigin: 'bottom center', transformStyle: 'preserve-3d' }}>
+          <div ref={roadRef} className="absolute bottom-0 left-1/2 w-[300%] h-[150%] z-10" style={{ transformOrigin: 'bottom center', transformStyle: 'preserve-3d', willChange: 'transform' }}>
              
              {/* Grass */}
              <div className="absolute inset-0 bg-[#005500]" style={{ backgroundImage: 'repeating-linear-gradient(0deg, #004400, #004400 40px, #005500 40px, #005500 80px)' }}></div>
 
              {/* Road Surface */}
-             <div className="absolute top-0 bottom-0 left-1/2 transform -translate-x-1/2 w-[40%] bg-gray-800" style={{ transformStyle: 'preserve-3d', backgroundImage: 'repeating-linear-gradient(0deg, #333, #333 40px, #444 40px, #444 80px)' }}>
+             <div className="absolute top-0 bottom-0 left-1/2 transform -translate-x-1/2 w-[40%] bg-gray-800" style={{ transformStyle: 'preserve-3d', backgroundImage: 'repeating-linear-gradient(0deg, #333, #333 40px, #444 40px, #444 80px)', willChange: 'background-position' }}>
                  <div className="absolute top-0 bottom-0 left-1/2 transform -translate-x-1/2 w-4" style={{ backgroundImage: 'repeating-linear-gradient(0deg, transparent, transparent 40px, rgba(255,255,255,0.7) 40px, rgba(255,255,255,0.7) 80px)' }}></div>
                  <div className="absolute top-0 bottom-0 left-[-20px] w-[20px]" style={{ backgroundImage: 'repeating-linear-gradient(0deg, #e50000, #e50000 40px, white 40px, white 80px)' }}></div>
                  <div className="absolute top-0 bottom-0 right-[-20px] w-[20px]" style={{ backgroundImage: 'repeating-linear-gradient(0deg, #e50000, #e50000 40px, white 40px, white 80px)' }}></div>
 
                 {/* Obstacle Pool */}
                 {obstacles.current.map((_, i) => (
-                  <div key={`obs-${i}`} ref={el => obstacleRefs.current[i] = el} className="absolute hidden" style={{ width: '10%', height: '10%', transformStyle: 'preserve-3d' }}>
+                  <div key={`obs-${i}`} ref={el => obstacleRefs.current[i] = el} className="absolute hidden" style={{ width: '10%', height: '10%', transformStyle: 'preserve-3d', willChange: 'transform' }}>
                     <div className="w-full h-full relative" style={{ transformOrigin: 'bottom center' }}>
-                       <div className="absolute bottom-0 left-1/2 transform -translate-x-1/2 w-[100px] h-[60px] md:w-[150px] md:h-[90px] flex flex-col justify-end items-center">
+                       <div className="absolute bottom-0 left-1/2 transform -translate-x-1/2 w-[80px] h-[50px] md:w-[150px] md:h-[90px] flex flex-col justify-end items-center">
                           <div className="absolute bottom-0 left-0 w-4 h-8 bg-black rounded-sm"></div>
                           <div className="absolute bottom-0 right-0 w-4 h-8 bg-black rounded-sm"></div>
                           <div className="w-full h-[80%] rounded-t-lg relative border-2 border-black bg-blue-600">
@@ -302,9 +302,9 @@ export default function PhantomRacing({ onBack }) {
                 ))}
 
                 {/* Player Car */}
-                <div ref={playerRef} className="absolute bottom-[20%]" style={{ width: '10%', height: '10%', transformStyle: 'preserve-3d', zIndex: 50 }}>
+                <div ref={playerRef} className="absolute bottom-[20%]" style={{ width: '10%', height: '10%', transformStyle: 'preserve-3d', zIndex: 50, willChange: 'transform, left' }}>
                    <div className="w-full h-full relative transition-transform duration-75" style={{ transformOrigin: 'bottom center' }}>
-                      <div className="absolute bottom-0 left-1/2 transform -translate-x-1/2 w-[120px] h-[70px] md:w-[180px] md:h-[100px] flex flex-col justify-end items-center">
+                      <div className="absolute bottom-0 left-1/2 transform -translate-x-1/2 w-[100px] h-[60px] md:w-[180px] md:h-[100px] flex flex-col justify-end items-center">
                          <div className="absolute bottom-0 left-1 w-5 h-8 md:w-7 md:h-12 bg-black rounded-md border border-gray-800"></div>
                          <div className="absolute bottom-0 right-1 w-5 h-8 md:w-7 md:h-12 bg-black rounded-md border border-gray-800"></div>
                          <div className="w-[95%] h-[85%] bg-[#e50000] rounded-t-[1.5rem] relative shadow-[0_10px_30px_rgba(0,0,0,0.8)] border-x-4 border-t-4 border-[#990000]">
@@ -312,9 +312,9 @@ export default function PhantomRacing({ onBack }) {
                                 <div className="w-[45%] h-full bg-white/10 rounded-tl-md"></div>
                                 <div className="w-[45%] h-full bg-white/10 rounded-tr-md"></div>
                             </div>
-                            <div className="absolute bottom-3 left-2 w-5 h-5 md:w-6 md:h-6 bg-[#ff3333] rounded-full border-2 border-[#660000] shadow-[0_0_15px_red]"></div>
-                            <div className="absolute bottom-3 right-2 w-5 h-5 md:w-6 md:h-6 bg-[#ff3333] rounded-full border-2 border-[#660000] shadow-[0_0_15px_red]"></div>
-                            <div className="absolute bottom-2 left-1/2 transform -translate-x-1/2 w-10 h-4 bg-yellow-400 border border-black flex items-center justify-center font-black text-[8px]">TOP</div>
+                            <div className="absolute bottom-3 left-2 w-4 h-4 md:w-6 md:h-6 bg-[#ff3333] rounded-full border-2 border-[#660000] shadow-[0_0_15px_red]"></div>
+                            <div className="absolute bottom-3 right-2 w-4 h-4 md:w-6 md:h-6 bg-[#ff3333] rounded-full border-2 border-[#660000] shadow-[0_0_15px_red]"></div>
+                            <div className="absolute bottom-2 left-1/2 transform -translate-x-1/2 w-8 h-3 md:w-10 md:h-4 bg-yellow-400 border border-black flex items-center justify-center font-black text-[6px] md:text-[8px]">TOP</div>
                             
                             <div ref={flameLRef} className="absolute -bottom-3 left-4 w-3 h-6 bg-orange-400 rounded-b-full blur-[2px] opacity-0 animate-pulse transition-opacity"></div>
                             <div ref={flameRRef} className="absolute -bottom-3 right-4 w-3 h-6 bg-orange-400 rounded-b-full blur-[2px] opacity-0 animate-pulse transition-opacity"></div>
@@ -342,6 +342,24 @@ export default function PhantomRacing({ onBack }) {
               <button onClick={startGame} className="bg-white text-black px-8 py-3 text-xl md:text-2xl font-black italic border-4 border-black hover:bg-[#e50000] hover:text-white transition-colors transform -rotate-2">RETRY</button>
             </div>
           )}
+          
+          {/* Mobile Overlay Controls */}
+          <div className="absolute bottom-4 right-4 flex gap-4 md:hidden z-50">
+             <button 
+                onTouchStart={() => { keys.current.KeyS = true; }}
+                onTouchEnd={() => { keys.current.KeyS = false; }}
+                className="w-14 h-14 bg-gray-500 rounded-full border-4 border-black text-white font-black opacity-70 active:opacity-100 flex items-center justify-center shadow-lg"
+             >
+                BRK
+             </button>
+             <button 
+                onTouchStart={() => { keys.current.KeyW = true; }}
+                onTouchEnd={() => { keys.current.KeyW = false; }}
+                className="w-14 h-14 bg-orange-500 rounded-full border-4 border-black text-white font-black opacity-70 active:opacity-100 flex items-center justify-center shadow-lg"
+             >
+                NITRO
+             </button>
+          </div>
         </div>
 
         {/* Retro Dashboard UI */}
@@ -363,7 +381,7 @@ export default function PhantomRacing({ onBack }) {
         </div>
         
         <div className="text-center text-gray-500 text-[10px] md:text-xs mt-4 font-black flex justify-center gap-6 uppercase tracking-widest">
-           <span>A/D = Steer</span>
+           <span>A/D or Drag = Steer</span>
            <span>S = Brake</span>
            <span className="text-orange-500">W = Nitro</span>
         </div>

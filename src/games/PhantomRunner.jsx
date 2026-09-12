@@ -488,10 +488,6 @@ export default function PhantomRunner({ onBack }) {
             }
          }}
       >
-        <div className="absolute top-2 left-2 bg-white text-black font-black text-xs md:text-sm px-2 py-1 border-2 border-black z-20 shadow-md">
-          PHANTOM RUNNER (3D)
-        </div>
-
         {/* Canvas Game Area */}
         <div className="w-full relative aspect-[16/9] bg-black overflow-hidden">
            <canvas 
