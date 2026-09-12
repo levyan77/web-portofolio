@@ -1,14 +1,17 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+
 import AllOutAttack from '../games/AllOutAttack';
 import PhantomRunner from '../games/PhantomRunner';
 import PhantomRacing from '../games/PhantomRacing';
 import PhantomTetris from '../games/PhantomTetris';
 import VelvetDuel from '../games/VelvetDuel';
 import Lockpick from '../games/Lockpick';
+import PersonaChess from '../games/PersonaChess';
 
 export default function MetaverseMode() {
-  const [activeGame, setActiveGame] = useState(null); // 'all-out', 'runner', etc.
+  const [activeGame, setActiveGame] = useState(null); 
+  const [hoveredGame, setHoveredGame] = useState(null);
 
   // Audio for selecting games
   useEffect(() => {
@@ -24,8 +27,9 @@ export default function MetaverseMode() {
       id: 'all-out',
       title: 'COGNITIVE DERBY',
       subtitle: 'THIEF TRAINING SIM',
-      desc: 'Train your stats and win the race.',
-      color: 'bg-black',
+      desc: 'Train your stats and win the race in this side-scrolling management sim.',
+      color: 'bg-[#e50000]',
+      textColor: 'text-[#e50000]',
       status: 'AVAILABLE',
       component: <AllOutAttack onBack={() => setActiveGame(null)} />
     },
@@ -33,8 +37,9 @@ export default function MetaverseMode() {
       id: 'runner',
       title: 'PHANTOM RUNNER',
       subtitle: 'MEMENTOS ESCAPE',
-      desc: 'Dodge the shadows. Keep running.',
-      color: 'bg-[#e50000]',
+      desc: 'Dodge the shadows. Keep running. A 3D Subway Surfers style evasion game.',
+      color: 'bg-[#00ffff]',
+      textColor: 'text-[#00ffff]',
       status: 'AVAILABLE',
       component: <PhantomRunner onBack={() => setActiveGame(null)} />
     },
@@ -44,6 +49,7 @@ export default function MetaverseMode() {
       subtitle: 'RACING SIM',
       desc: 'Top speed action. Avoid the traffic.',
       color: 'bg-[#0000e5]',
+      textColor: 'text-[#0000e5]',
       status: 'AVAILABLE',
       component: <PhantomRacing onBack={() => setActiveGame(null)} />
     },
@@ -51,8 +57,9 @@ export default function MetaverseMode() {
       id: 'tetris',
       title: 'STEAL THE BLOCKS',
       subtitle: 'TETRIS PUZZLE',
-      desc: 'Classic block stacking.',
-      color: 'bg-yellow-500',
+      desc: 'Classic block stacking logic puzzle.',
+      color: 'bg-yellow-400',
+      textColor: 'text-yellow-400',
       status: 'AVAILABLE',
       component: <PhantomTetris onBack={() => setActiveGame(null)} />
     },
@@ -60,8 +67,9 @@ export default function MetaverseMode() {
       id: 'cards',
       title: 'VELVET DUEL',
       subtitle: 'CARD BATTLE',
-      desc: 'A clash of fate.',
+      desc: 'A clash of fate in the Velvet Room (Marvel Snap style).',
       color: 'bg-blue-800',
+      textColor: 'text-blue-500',
       status: 'AVAILABLE',
       component: <VelvetDuel onBack={() => setActiveGame(null)} />
     },
@@ -69,29 +77,33 @@ export default function MetaverseMode() {
       id: 'lockpick',
       title: 'COGNITIVE LOCKPICK',
       subtitle: 'INFILTRATION GEAR',
-      desc: 'Crack the Metaverse Chest.',
+      desc: 'Crack the Metaverse Chest with Skyrim-style lockpicking mechanics.',
       color: 'bg-orange-500',
+      textColor: 'text-orange-500',
       status: 'AVAILABLE',
       component: <Lockpick onBack={() => setActiveGame(null)} />
+    },
+    {
+      id: 'chess',
+      title: 'ROYAL GAME',
+      subtitle: 'PERSONA CHESS',
+      desc: 'A tactical board game for phantom thieves. Play Local 2-Player.',
+      color: 'bg-purple-600',
+      textColor: 'text-purple-400',
+      status: 'AVAILABLE',
+      component: <PersonaChess onBack={() => setActiveGame(null)} />
     }
   ];
 
+  const preview = hoveredGame ? games.find(g => g.id === hoveredGame) : games[0];
+
   return (
-    <div className="w-full text-white min-h-screen relative z-20 px-4 pt-24 pb-24 md:p-8 md:pt-24 overflow-hidden bg-[#a30000] flex flex-col items-center">
+    <div className="w-full text-white min-h-screen relative z-20 overflow-hidden bg-[#a30000] flex flex-col">
       {/* Background Graphic Elements */}
       <div className="fixed inset-0 z-[-1] pointer-events-none">
         <div className="absolute inset-0 opacity-20" style={{ backgroundImage: 'radial-gradient(#000 2px, transparent 2px)', backgroundSize: '10px 10px' }}></div>
         <div className="absolute -top-1/4 -right-1/4 w-[150%] h-[150%] bg-[#cc0000] transform rotate-12 -z-10 shadow-[0_0_50px_rgba(0,0,0,0.5)]"></div>
         <div className="absolute bottom-0 left-0 w-full h-1/3 bg-black" style={{ clipPath: 'polygon(0 40%, 20% 0, 40% 60%, 70% 20%, 100% 70%, 100% 100%, 0 100%)' }}></div>
-        
-        <motion.div 
-          animate={{ rotate: 360 }} 
-          transition={{ duration: 100, repeat: Infinity, ease: "linear" }}
-          className="absolute top-1/4 -left-20 w-[40rem] h-[40rem] border-[40px] border-black/10 rounded-full border-dashed"
-        />
-        
-        <motion.div animate={{ y: [0, -30, 0], rotate: [0, 10, 0] }} transition={{ duration: 3, repeat: Infinity }} className="absolute top-20 right-20 text-6xl text-white/30 font-black">★</motion.div>
-        <motion.div animate={{ y: [0, 20, 0], rotate: [0, -20, 0] }} transition={{ duration: 4, repeat: Infinity }} className="absolute bottom-40 right-1/4 text-8xl text-black/20 font-black">★</motion.div>
       </div>
 
       <AnimatePresence mode="wait">
@@ -101,53 +113,76 @@ export default function MetaverseMode() {
             initial={{ opacity: 0, x: -50 }}
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0, x: 50 }}
-            className="flex flex-col items-center gap-10 max-w-4xl w-full mx-auto mt-16 md:mt-10"
+            className="flex flex-col md:flex-row w-full min-h-screen items-center justify-center p-4 md:p-12 gap-8 md:gap-16 pt-24"
           >
-            <div className="relative inline-block rotate-[-3deg] transform-gpu max-w-[90vw]">
-              <div className="absolute -inset-2 md:-inset-4 bg-black transform rotate-2"></div>
-              <div className="absolute -inset-2 md:-inset-4 bg-white transform -rotate-1"></div>
-              <h1 className="text-[13vw] sm:text-6xl md:text-8xl font-black uppercase text-black relative z-10 px-2 md:px-4 py-1 md:py-2" style={{ fontFamily: 'Impact, sans-serif' }}>
-                METAVERSE
-              </h1>
-              <div className="absolute -bottom-6 md:-bottom-10 -right-2 md:right-0 bg-[#e50000] text-white px-2 md:px-4 py-1 text-sm sm:text-lg md:text-2xl font-black italic shadow-[-3px_3px_0_black] md:shadow-[-5px_5px_0_black] transform rotate-6 border-2 md:border-4 border-black whitespace-nowrap z-20">
-                PHANTOM ARCADE
-              </div>
-            </div>
+            {/* LEFT: Vertical Menu List */}
+            <div className="w-full md:w-1/2 flex flex-col gap-2 transform -skew-x-6">
+               <div className="mb-8 border-l-8 border-black pl-4">
+                  <h1 className="text-5xl md:text-7xl font-black italic text-black drop-shadow-[2px_2px_0_white]">
+                    ARCADE HUB
+                  </h1>
+               </div>
 
-            <div className="mt-12 w-full max-w-2xl flex flex-col gap-4">
                {games.map((game, i) => (
-                  <motion.div 
+                  <motion.button 
                     key={game.id}
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: i * 0.1 }}
+                    onMouseEnter={() => setHoveredGame(game.id)}
+                    onMouseLeave={() => setHoveredGame(null)}
                     onClick={() => game.status === 'AVAILABLE' && setActiveGame(game.id)}
-                    className={`relative p-4 md:p-6 border-4 border-black transform skew-x-[-5deg] flex justify-between items-center transition-all ${
+                    initial={{ opacity: 0, x: -50 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{ delay: i * 0.05 }}
+                    className={`relative w-full text-left px-6 py-4 border-4 border-black transition-all ${
                       game.status === 'AVAILABLE' 
-                        ? 'bg-white cursor-pointer hover:scale-105 shadow-[5px_5px_0_#000] hover:shadow-[10px_10px_0_#e50000]' 
-                        : 'bg-gray-800 border-gray-600 opacity-80 cursor-not-allowed'
+                        ? 'bg-black text-white hover:bg-white hover:text-black hover:scale-105 shadow-[6px_6px_0_rgba(0,0,0,0.5)]' 
+                        : 'bg-gray-800 text-gray-500 opacity-80 cursor-not-allowed'
                     }`}
                   >
-                     {/* Cut corner accent */}
-                     {game.status === 'AVAILABLE' && (
-                       <div className="absolute -top-2 -left-2 w-4 h-4 bg-[#e50000] border-2 border-black transform rotate-45"></div>
-                     )}
-                     
-                     <div className="flex flex-col">
-                        <span className={`text-xs md:text-sm font-bold tracking-widest ${game.status === 'AVAILABLE' ? 'text-[#e50000]' : 'text-gray-400'}`}>{game.subtitle}</span>
-                        <span className={`text-xl md:text-3xl font-black italic ${game.status === 'AVAILABLE' ? 'text-black' : 'text-gray-500'}`}>{game.title}</span>
-                     </div>
-                     
-                     <div className={`px-3 py-1 border-2 font-black italic text-xs md:text-sm transform skew-x-12 ${
-                        game.status === 'AVAILABLE' 
-                          ? 'bg-black text-white border-black' 
-                          : 'bg-transparent text-gray-500 border-gray-500'
-                     }`}>
-                        {game.status}
-                     </div>
-                  </motion.div>
+                     <h2 className="text-2xl md:text-4xl font-black italic whitespace-nowrap overflow-hidden text-ellipsis">
+                        {game.title}
+                     </h2>
+                     <div className={`absolute top-0 right-0 h-full w-4 ${game.color} border-l-4 border-black`}></div>
+                  </motion.button>
                ))}
             </div>
+
+            {/* RIGHT: Preview Panel */}
+            <motion.div 
+               className="w-full md:w-1/2 hidden md:flex flex-col items-start transform skew-x-2"
+               initial={{ opacity: 0 }}
+               animate={{ opacity: 1 }}
+               key={preview.id}
+            >
+               <div className="bg-black border-8 border-white p-8 shadow-[15px_15px_0_rgba(0,0,0,0.5)] relative max-w-lg w-full">
+                  <div className={`absolute -top-6 -left-6 ${preview.color} border-4 border-black px-4 py-2 text-white font-black italic text-2xl transform -rotate-12`}>
+                     {preview.subtitle}
+                  </div>
+                  
+                  <div className="mt-8 mb-6">
+                     <h2 className={`text-5xl font-black italic uppercase leading-none ${preview.textColor} drop-shadow-[2px_2px_0_white]`}>
+                        {preview.title}
+                     </h2>
+                  </div>
+                  
+                  <p className="text-gray-300 font-bold text-xl mb-8 leading-tight">
+                     {preview.desc}
+                  </p>
+
+                  <div className="w-full flex justify-end">
+                     {preview.status === 'AVAILABLE' ? (
+                        <div className="animate-pulse flex items-center gap-2 text-white font-black italic text-2xl">
+                           <span className="text-3xl">▶</span> SELECT
+                        </div>
+                     ) : (
+                        <div className="text-gray-600 font-black italic text-2xl">
+                           LOCKED
+                        </div>
+                     )}
+                  </div>
+
+                  <div className={`absolute -bottom-10 -right-10 w-32 h-32 ${preview.color} rounded-full mix-blend-overlay filter blur-xl opacity-50 pointer-events-none`}></div>
+               </div>
+            </motion.div>
           </motion.div>
         ) : (
           <motion.div
@@ -155,7 +190,7 @@ export default function MetaverseMode() {
             initial={{ opacity: 0, scale: 0.9 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 1.1 }}
-            className="w-full mt-10 md:mt-20"
+            className="w-full min-h-screen bg-[#050505]"
           >
             {games.find(g => g.id === activeGame)?.component}
           </motion.div>

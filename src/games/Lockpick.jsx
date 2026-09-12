@@ -258,11 +258,23 @@ export default function Lockpick({ onBack }) {
                  {message}
               </div>
 
-              {/* LOCK CONTAINER */}
+                {/* LOCK CONTAINER */}
               <div 
-                className="relative w-64 h-64 md:w-96 md:h-96 rounded-full border-[16px] border-[#222] bg-[#111] shadow-[0_0_50px_#e50000_inset,0_0_30px_black]"
+                className="relative w-64 h-64 md:w-96 md:h-96 rounded-full border-[16px] border-[#222] bg-[#111] shadow-[0_0_50px_#e50000_inset,0_0_30px_black] overflow-hidden"
                 ref={lockRef}
               >
+                 {/* SUCCESS FLASH */}
+                 <AnimatePresence>
+                    {physics.current.unlocked && (
+                       <motion.div 
+                          initial={{ opacity: 0 }}
+                          animate={{ opacity: [1, 0] }}
+                          transition={{ duration: 1 }}
+                          className="absolute inset-0 bg-yellow-400 z-50 mix-blend-overlay"
+                       />
+                    )}
+                 </AnimatePresence>
+
                  {/* CYLINDER (Rotates) */}
                  <div 
                    className="absolute inset-4 rounded-full border-4 border-gray-600 bg-[#1a1a1a] shadow-[inset_0_0_20px_black] flex items-center justify-center"
@@ -272,7 +284,7 @@ export default function Lockpick({ onBack }) {
                     <div className="w-4 h-16 bg-black rounded-full shadow-[0_0_5px_black_inset]"></div>
                     <div className="absolute w-8 h-8 bg-black rounded-full bottom-24 shadow-[0_0_5px_black_inset]"></div>
 
-                    {/* LOCKPICK (Rotates with cylinder + its own angle) */}
+                    {/* LOCKPICK */}
                     <div 
                       className="absolute bottom-1/2 w-2 origin-bottom transition-none z-30"
                       style={{ 
@@ -281,11 +293,26 @@ export default function Lockpick({ onBack }) {
                          opacity: physics.current.broken ? 0 : 1
                       }}
                     >
-                       {/* Pick glowing body */}
                        <div className="w-full h-full bg-[#00ffff] rounded-t-full shadow-[0_0_15px_#00ffff]"></div>
                     </div>
                  </div>
                  
+                 {/* SNAP SPARKS */}
+                 <AnimatePresence>
+                    {physics.current.broken && (
+                       <motion.div 
+                          initial={{ scale: 0, opacity: 1 }}
+                          animate={{ scale: 3, opacity: 0 }}
+                          transition={{ duration: 0.5, ease: "easeOut" }}
+                          className="absolute top-1/2 left-1/2 w-4 h-4 bg-white rounded-full transform -translate-x-1/2 -translate-y-1/2 shadow-[0_0_20px_#e50000]"
+                          style={{ filter: 'blur(2px)' }}
+                       >
+                          <div className="absolute top-0 w-[200px] h-[2px] bg-white transform rotate-45 -translate-x-1/2"></div>
+                          <div className="absolute top-0 w-[200px] h-[2px] bg-white transform -rotate-45 -translate-x-1/2"></div>
+                       </motion.div>
+                    )}
+                 </AnimatePresence>
+
                  {/* Center Pin */}
                  <div className="absolute top-1/2 left-1/2 w-6 h-6 bg-gray-500 rounded-full transform -translate-x-1/2 -translate-y-1/2 border-2 border-black z-40"></div>
               </div>

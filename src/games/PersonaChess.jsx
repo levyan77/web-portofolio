@@ -1,0 +1,195 @@
+import React, { useState, useEffect } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { Chess } from 'chess.js';
+
+export default function PersonaChess({ onBack }) {
+  const [game, setGame] = useState(new Chess());
+  const [selectedSquare, setSelectedSquare] = useState(null);
+  const [validMoves, setValidMoves] = useState([]);
+  const [checkAlert, setCheckAlert] = useState(false);
+
+  // Unicode chess pieces mapping
+  const PIECE_SYMBOLS = {
+    p: '♟', n: '♞', b: '♝', r: '♜', q: '♛', k: '♚'
+  };
+
+  const handleSquareClick = (square) => {
+    if (game.isGameOver()) return;
+
+    // If we click on a valid move square (and have a selected piece)
+    if (selectedSquare && validMoves.includes(square)) {
+      const move = game.move({
+        from: selectedSquare,
+        to: square,
+        promotion: 'q' // always promote to queen for simplicity
+      });
+
+      if (move) {
+        setGame(new Chess(game.fen()));
+        setSelectedSquare(null);
+        setValidMoves([]);
+        
+        if (game.inCheck()) {
+           setCheckAlert(true);
+           setTimeout(() => setCheckAlert(false), 2000);
+        }
+      }
+      return;
+    }
+
+    // Otherwise, try to select a piece
+    const piece = game.get(square);
+    if (piece && piece.color === game.turn()) {
+      setSelectedSquare(square);
+      const moves = game.moves({ square, verbose: true }).map(m => m.to);
+      setValidMoves(moves);
+    } else {
+      setSelectedSquare(null);
+      setValidMoves([]);
+    }
+  };
+
+  const resetGame = () => {
+     setGame(new Chess());
+     setSelectedSquare(null);
+     setValidMoves([]);
+  };
+
+  const board = game.board();
+
+  return (
+    <div className="w-full flex flex-col items-center select-none overflow-hidden touch-none relative min-h-[700px] bg-[#111]">
+      <div className="w-full flex justify-between items-start max-w-4xl mx-auto mb-2 px-4 pt-4 relative z-20">
+        <button 
+          onClick={onBack}
+          className="bg-white text-black px-4 py-1 font-black italic border-2 border-black transform -skew-x-12 shadow-[4px_4px_0_black] hover:bg-[#e50000] hover:text-white transition-colors"
+        >
+          ◀ RETREAT
+        </button>
+      </div>
+
+      <div className="w-[95%] max-w-2xl relative z-10 flex flex-col items-center flex-1 mt-4">
+        
+        {/* HEADER */}
+        <div className="w-full bg-[#e50000] border-4 border-black p-4 shadow-[8px_8px_0_white] transform -skew-x-2 mb-6 flex justify-between items-center">
+           <div>
+              <h1 className="text-3xl font-black italic text-white drop-shadow-[2px_2px_0_black]">ROYAL GAME</h1>
+              <p className="text-black font-bold text-sm">Persona Chess - Local 2P</p>
+           </div>
+           
+           <div className={`px-4 py-2 font-black italic text-xl border-2 border-black ${game.turn() === 'w' ? 'bg-white text-black' : 'bg-black text-white'}`}>
+              {game.turn() === 'w' ? 'WHITE TURN' : 'BLACK TURN'}
+           </div>
+        </div>
+
+        {/* CHESS BOARD */}
+        <div className="relative border-8 border-black shadow-[15px_15px_0_#e50000] bg-[#222] p-2">
+           <div className="grid grid-cols-8 grid-rows-8 w-[320px] h-[320px] md:w-[480px] md:h-[480px]">
+              {board.map((row, rowIndex) => (
+                 row.map((piece, colIndex) => {
+                    const isLightSquare = (rowIndex + colIndex) % 2 === 0;
+                    const squareId = String.fromCharCode(97 + colIndex) + (8 - rowIndex);
+                    const isSelected = selectedSquare === squareId;
+                    const isValideMove = validMoves.includes(squareId);
+                    const isKingInCheck = piece && piece.type === 'k' && piece.color === game.turn() && game.inCheck();
+
+                    let bgColor = isLightSquare ? 'bg-[#ffcccc]' : 'bg-[#a30000]';
+                    if (isSelected) bgColor = 'bg-yellow-400';
+                    if (isKingInCheck) bgColor = 'bg-black animate-pulse';
+
+                    return (
+                       <div 
+                         key={squareId}
+                         onClick={() => handleSquareClick(squareId)}
+                         className={`relative flex items-center justify-center cursor-pointer ${bgColor} transition-colors border-[1px] border-black/20`}
+                       >
+                          {/* Valid Move Indicator */}
+                          {isValideMove && (
+                             <div className="absolute inset-0 m-auto w-4 h-4 md:w-6 md:h-6 bg-black rounded-full opacity-30"></div>
+                          )}
+
+                          {/* Piece */}
+                          {piece && (
+                             <motion.div 
+                               initial={{ scale: 0.8, opacity: 0 }}
+                               animate={{ scale: 1, opacity: 1 }}
+                               className={`text-4xl md:text-6xl cursor-grab active:cursor-grabbing ${piece.color === 'w' ? 'text-white drop-shadow-[2px_2px_0_black]' : 'text-black drop-shadow-[2px_2px_0_white]'}`}
+                             >
+                                {PIECE_SYMBOLS[piece.type]}
+                             </motion.div>
+                          )}
+                       </div>
+                    );
+                 })
+              ))}
+           </div>
+           
+           {/* Decorator borders */}
+           <div className="absolute -top-4 -left-4 w-8 h-8 bg-black"></div>
+           <div className="absolute -bottom-4 -right-4 w-8 h-8 bg-[#e50000]"></div>
+        </div>
+
+        <button 
+           onClick={resetGame}
+           className="mt-8 bg-white text-black px-6 py-2 font-black italic border-4 border-black hover:bg-black hover:text-white transition-colors shadow-[4px_4px_0_#e50000] transform skew-x-12"
+        >
+           RESET BOARD
+        </button>
+
+        {/* CHECK CUT-IN */}
+        <AnimatePresence>
+           {checkAlert && (
+              <motion.div 
+                 initial={{ scale: 0, rotate: -20 }}
+                 animate={{ scale: 1, rotate: 0 }}
+                 exit={{ scale: 2, opacity: 0 }}
+                 className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 z-50 pointer-events-none"
+              >
+                 <div className="bg-[#e50000] text-white px-8 py-4 font-black italic text-6xl md:text-8xl border-8 border-black shadow-[10px_10px_0_white] transform -skew-x-12">
+                    CHECK!
+                 </div>
+              </motion.div>
+           )}
+        </AnimatePresence>
+
+        {/* GAME OVER SCREEN */}
+        <AnimatePresence>
+           {game.isGameOver() && (
+              <motion.div 
+                 initial={{ opacity: 0 }}
+                 animate={{ opacity: 1 }}
+                 className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm px-4"
+              >
+                 <div className="absolute inset-0 bg-[repeating-linear-gradient(45deg,transparent,transparent_20px,rgba(229,0,0,0.1)_20px,rgba(229,0,0,0.1)_40px)] z-0"></div>
+                 
+                 <motion.div 
+                   initial={{ scale: 0.5, y: 100, rotate: -5 }}
+                   animate={{ scale: 1, y: 0, rotate: -2 }}
+                   className="bg-white text-black p-8 md:p-12 border-8 border-black shadow-[20px_20px_0_#e50000] flex flex-col items-center max-w-lg text-center z-10"
+                 >
+                    <h2 className="text-5xl md:text-7xl font-black italic mb-2 mt-4 tracking-tighter text-black uppercase">
+                       {game.isCheckmate() ? 'CHECKMATE!' : 'DRAW!'}
+                    </h2>
+                    
+                    <div className="w-full h-2 bg-[#e50000] mb-6"></div>
+
+                    {game.isCheckmate() && (
+                       <p className="text-black font-bold text-xl mb-8 italic">
+                          {game.turn() === 'w' ? 'Black' : 'White'} Phantom takes the victory!
+                       </p>
+                    )}
+
+                    <button 
+                      onClick={resetGame}
+                      className="bg-[#e50000] text-white text-2xl font-black italic px-8 py-3 hover:bg-black transition-colors border-4 border-black shadow-[6px_6px_0_black] transform skew-x-[-10deg] hover:-translate-y-1"
+                    >
+                      PLAY AGAIN
+                    </button>
+                 </motion.div>
+              </motion.div>
+           )}
+        </AnimatePresence>
+      </div>
+    </div>
+  );
+}
