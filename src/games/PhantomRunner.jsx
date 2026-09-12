@@ -164,9 +164,9 @@ export default function PhantomRunner({ onBack }) {
      const h = 50 * scale;
      const roll = state.player.rollFrames > 0;
      
-     // Animation speed scales with movement speed (using score which increases based on speed)
+     // Animation speed scales with movement speed
      const t = state.score * 0.4;
-     const bob = roll ? 0 : Math.abs(Math.sin(t)) * 10 * scale;
+     const bob = roll ? 0 : Math.abs(Math.sin(t)) * 8 * scale;
 
      ctx.save();
      ctx.translate(pProj.sx, pProj.sy);
@@ -176,10 +176,13 @@ export default function PhantomRunner({ onBack }) {
      }
 
      // Shadow
-     ctx.fillStyle = 'rgba(0,0,0,0.5)';
+     ctx.fillStyle = 'rgba(0,0,0,0.6)';
+     ctx.shadowBlur = 10;
+     ctx.shadowColor = 'rgba(229,0,0,0.5)';
      ctx.beginPath();
      ctx.ellipse(0, 0, 20*scale, 5*scale, 0, 0, Math.PI*2);
      ctx.fill();
+     ctx.shadowBlur = 0;
 
      if (roll) {
         // Dash/roll shape (a glowing red and black swirl)
@@ -188,55 +191,107 @@ export default function PhantomRunner({ onBack }) {
         ctx.arc(0, -h/2, h/2, 0, Math.PI*2);
         ctx.fill();
         ctx.strokeStyle = '#fff';
-        ctx.lineWidth = 2 * scale;
+        ctx.lineWidth = 3 * scale;
         ctx.beginPath();
         ctx.arc(0, -h/2, h/3, t*2, t*2 + Math.PI);
         ctx.stroke();
+        
+        // Motion trails for roll
+        ctx.strokeStyle = 'rgba(229, 0, 0, 0.5)';
+        ctx.lineWidth = 2 * scale;
+        ctx.beginPath();
+        ctx.arc(0, -h/2, h/1.5, t*2 - 0.5, t*2 + Math.PI - 0.5);
+        ctx.stroke();
      } else {
-        // Coat / Torso
-        ctx.fillStyle = '#111';
+        // LEGS (Running Animation)
+        const legSwing = Math.sin(t) * 15 * scale;
+        const legLiftL = Math.max(0, -Math.sin(t)) * 10 * scale;
+        const legLiftR = Math.max(0, Math.sin(t)) * 10 * scale;
+        
+        ctx.strokeStyle = '#111';
+        ctx.lineWidth = 7 * scale;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        
+        // Left Leg
+        ctx.beginPath();
+        ctx.moveTo(-6 * scale, -25*scale + bob); // hip
+        ctx.lineTo(-6 * scale, -10*scale + bob - legSwing - legLiftL); // knee
+        ctx.lineTo(-6 * scale, bob + (legSwing > 0 ? 0 : legSwing)); // foot
+        ctx.stroke();
+        
+        // Right Leg
+        ctx.beginPath();
+        ctx.moveTo(6 * scale, -25*scale + bob);
+        ctx.lineTo(6 * scale, -10*scale + bob + legSwing - legLiftR);
+        ctx.lineTo(6 * scale, bob + (legSwing < 0 ? 0 : -legSwing));
+        ctx.stroke();
+
+        // COAT (Flowing backwards with physics)
+        const flapY = Math.sin(t * 0.5) * 8 * scale;
+        const flareX = Math.cos(t * 0.3) * 5 * scale;
+        
+        // Main Coat Body
+        ctx.fillStyle = '#1a1a1a';
         ctx.beginPath();
         ctx.moveTo(-10*scale, -h + bob); // shoulder left
         ctx.lineTo(10*scale, -h + bob); // shoulder right
-        ctx.lineTo(15*scale, -bob); // bottom right
-        ctx.lineTo(-15*scale, -bob); // bottom left
-        ctx.fill();
-        
-        // Flapping coat tails
-        ctx.fillStyle = '#e50000'; // red inner coat
-        ctx.beginPath();
-        ctx.moveTo(-15*scale, -bob);
-        ctx.lineTo(15*scale, -bob);
-        const flapX = Math.sin(t*0.5)*20*scale;
-        ctx.lineTo(flapX, 10*scale - bob);
+        ctx.lineTo(12*scale, -25*scale + bob); // waist right
+        ctx.lineTo(18*scale + flareX, -5*scale + flapY); // tail right
+        ctx.lineTo(-18*scale + flareX, -5*scale - flapY); // tail left
+        ctx.lineTo(-12*scale, -25*scale + bob); // waist left
         ctx.fill();
 
-        // Arms (swinging)
+        // Red Inner Coat
+        ctx.fillStyle = '#e50000'; 
+        ctx.beginPath();
+        ctx.moveTo(-10*scale, -25*scale + bob);
+        ctx.lineTo(10*scale, -25*scale + bob);
+        ctx.lineTo(15*scale + flareX, -8*scale + flapY);
+        ctx.lineTo(-15*scale + flareX, -8*scale - flapY);
+        ctx.fill();
+
+        // Arms (swinging opposite to legs)
         ctx.strokeStyle = '#222';
         ctx.lineWidth = 6 * scale;
-        ctx.lineCap = 'round';
+        
+        // Left Arm
         ctx.beginPath();
-        ctx.moveTo(-12*scale, -h*0.8 + bob);
-        ctx.lineTo(-15*scale - Math.cos(t)*15*scale, -h*0.4 + bob);
+        ctx.moveTo(-12*scale, -h*0.8 + bob); // shoulder
+        ctx.lineTo(-16*scale - Math.cos(t)*15*scale, -h*0.4 + bob); // hand
         ctx.stroke();
         
+        // Right Arm
         ctx.beginPath();
         ctx.moveTo(12*scale, -h*0.8 + bob);
-        ctx.lineTo(15*scale + Math.cos(t)*15*scale, -h*0.4 + bob);
+        ctx.lineTo(16*scale + Math.cos(t)*15*scale, -h*0.4 + bob);
         ctx.stroke();
 
-        // Head
-        ctx.fillStyle = '#000';
+        // Head and Neck
+        ctx.fillStyle = '#111';
+        ctx.fillRect(-3*scale, -h - 5*scale + bob, 6*scale, 8*scale);
+        
+        ctx.fillStyle = '#000'; // Hair
         ctx.beginPath();
-        ctx.arc(0, -h - 10*scale + bob, 12*scale, 0, Math.PI*2);
+        ctx.arc(0, -h - 10*scale + bob, 14*scale, 0, Math.PI*2);
         ctx.fill();
         
-        // White Mask
-        ctx.fillStyle = '#fff';
+        // Spiky Hair Details
         ctx.beginPath();
-        ctx.arc(-4*scale, -h - 12*scale + bob, 4*scale, 0, Math.PI*2);
-        ctx.arc(4*scale, -h - 12*scale + bob, 4*scale, 0, Math.PI*2);
+        ctx.moveTo(-14*scale, -h - 10*scale + bob);
+        ctx.lineTo(-20*scale, -h - 20*scale + bob);
+        ctx.lineTo(-8*scale, -h - 22*scale + bob);
+        ctx.lineTo(0, -h - 30*scale + bob);
+        ctx.lineTo(8*scale, -h - 22*scale + bob);
+        ctx.lineTo(20*scale, -h - 20*scale + bob);
+        ctx.lineTo(14*scale, -h - 10*scale + bob);
         ctx.fill();
+
+        // White Mask with Glowing Red Eyes (if we can see them from back, maybe just rim)
+        // Since we are looking from behind, we just draw the rim of the mask on the sides
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(-12*scale, -h - 14*scale + bob, 4*scale, 6*scale);
+        ctx.fillRect(8*scale, -h - 14*scale + bob, 4*scale, 6*scale);
      }
      
      ctx.restore();
@@ -362,8 +417,32 @@ export default function PhantomRunner({ onBack }) {
     ctx.fillStyle = '#0a0a1a';
     ctx.fillRect(-200, -200, CANVAS_WIDTH + 400, HORIZON_Y + 200);
     
+    // Floating abstract shapes in the sky (Mementos aesthetic)
+    ctx.strokeStyle = 'rgba(229, 0, 0, 0.3)';
+    ctx.lineWidth = 2;
+    for(let i = 0; i < 8; i++) {
+       const rx = ((state.frames * 0.5) + i * 150 - skyOffset + CANVAS_WIDTH * 2) % (CANVAS_WIDTH + 400) - 200;
+       const ry = HORIZON_Y - 40 - (i * 20);
+       const size = 20 + (i * 10);
+       const rot = state.frames * 0.02 * (i % 2 === 0 ? 1 : -1);
+       
+       ctx.save();
+       ctx.translate(rx, ry);
+       ctx.rotate(rot);
+       ctx.beginPath();
+       ctx.rect(-size/2, -size/2, size, size);
+       ctx.stroke();
+       
+       // Inner connecting lines
+       ctx.beginPath();
+       ctx.moveTo(-size/2, -size/2);
+       ctx.lineTo(size/2, size/2);
+       ctx.stroke();
+       ctx.restore();
+    }
+
     // City Skyline (Procedural)
-    ctx.fillStyle = '#e50000';
+    ctx.fillStyle = '#110000';
     ctx.beginPath();
     ctx.moveTo(-200, HORIZON_Y);
     for (let x = -200; x < CANVAS_WIDTH + 400; x += 40) {
@@ -418,7 +497,7 @@ export default function PhantomRunner({ onBack }) {
     });
     ctx.shadowBlur = 0; // reset
 
-    // Horizontal Track Lines
+    // Horizontal Track Lines (Veins/Ties)
     ctx.strokeStyle = 'rgba(229, 0, 0, 0.5)';
     ctx.lineWidth = 1;
     for(let z = (state.frames * state.speed) % 200; z < 3500; z += 200) {
@@ -485,6 +564,15 @@ export default function PhantomRunner({ onBack }) {
           ctx.lineWidth = Math.max(1, 2 * pProj.scale);
           ctx.strokeRect(drawX, drawY, sw, sh);
 
+          // Glowing Side Windows
+          ctx.fillStyle = '#ffff00';
+          ctx.shadowBlur = 10;
+          ctx.shadowColor = '#ffff00';
+          for(let wx = 0.2; wx < 0.9; wx += 0.3) {
+             ctx.fillRect(drawX + sw * wx, drawY + sh * 0.3, sw * 0.15, sh * 0.2);
+          }
+          ctx.shadowBlur = 0;
+
           // Headlights with Glow
           ctx.shadowBlur = 20;
           ctx.shadowColor = '#ffff00';
@@ -495,7 +583,7 @@ export default function PhantomRunner({ onBack }) {
           ctx.shadowBlur = 0;
           
           ctx.fillStyle = '#000000';
-          ctx.fillRect(drawX + sw*0.1, drawY + sh*0.1, sw*0.8, sh*0.4);
+          ctx.fillRect(drawX + sw*0.1, drawY + sh*0.1, sw*0.8, sh*0.15); // front windshield
        }
        else if (obj.type === 'barrier_low' || obj.type === 'barrier_high') {
           ctx.fillStyle = '#111';
@@ -536,6 +624,12 @@ export default function PhantomRunner({ onBack }) {
     });
     
     ctx.restore(); // Restore camera tilt
+
+    // CRT / Scanline Overlay Post-Processing
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.15)';
+    for (let i = 0; i < CANVAS_HEIGHT; i += 4) {
+       ctx.fillRect(0, i, CANVAS_WIDTH, 1);
+    }
 
     // Draw HUD (Fixed to screen, outside of tilt restore)
     ctx.fillStyle = '#ffffff';
