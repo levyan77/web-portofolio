@@ -155,8 +155,8 @@ export default function PhantomRacing({ onBack }) {
         </button>
       </div>
 
-      <div className="w-[95%] md:w-full max-w-4xl bg-black border-4 border-white p-2 md:p-6 shadow-[10px_10px_0_#e50000] relative z-10 overflow-hidden">
-        <div className="absolute -top-4 -left-2 md:-top-4 md:-left-4 bg-white text-black font-black text-xs md:text-xl px-2 md:px-4 py-1 border-2 md:border-4 border-black transform -rotate-6 z-30 whitespace-nowrap">
+      <div className="w-[95%] md:w-full max-w-4xl bg-black border-4 border-white p-2 md:p-6 shadow-[10px_10px_0_#e50000] relative z-10 mt-6">
+        <div className="absolute -top-6 -left-2 md:-top-6 md:-left-6 bg-white text-black font-black text-xs md:text-xl px-2 md:px-4 py-1 border-2 md:border-4 border-black transform -rotate-6 z-30 whitespace-nowrap">
           MEMENTOS HIGHWAY
         </div>
 
@@ -200,11 +200,12 @@ export default function PhantomRacing({ onBack }) {
             style={{ 
               transform: `translateX(calc(-50% + ${xOffset}%)) rotateX(75deg) skewX(${skewAngle}deg)`,
               transformOrigin: 'bottom center',
-              transition: 'transform 0.1s linear'
+              transition: 'transform 0.1s linear',
+              transformStyle: 'preserve-3d'
             }}
           >
             {/* The Road Surface */}
-            <div className="absolute inset-0 bg-[#111] border-x-[40px] border-green-800/30">
+            <div className="absolute inset-0 bg-[#111] border-x-[40px] border-green-800/30" style={{ transformStyle: 'preserve-3d' }}>
               
               {/* Scrolling Road Texture */}
               <div className="absolute inset-0 opacity-20" style={{ 
@@ -229,36 +230,61 @@ export default function PhantomRacing({ onBack }) {
                 <div 
                   key={obs.id}
                   className="absolute"
-                  style={{ left: `${obs.x}%`, top: `${obs.y}%`, width: '10%', height: '10%' }}
+                  style={{ left: `${obs.x}%`, top: `${obs.y}%`, width: '10%', height: '10%', transformStyle: 'preserve-3d' }}
                 >
                   {/* Un-skew and un-rotate the sprite so it stands up and faces the camera correctly */}
-                  <div className="w-full h-full relative" style={{ transform: `translate(-50%, -100%) rotateX(-75deg) skewX(${-skewAngle}deg)`, transformOrigin: 'bottom center' }}>
-                     <div className={`absolute bottom-0 w-20 h-20 md:w-32 md:h-32 border-4 border-black shadow-[0_20px_0_rgba(0,0,0,0.5)] flex items-center justify-center ${obs.type === 'enemy' ? 'bg-[#a30000]' : 'bg-gray-400'}`}>
-                        <div className={`w-1/2 h-1/2 ${obs.type === 'enemy' ? 'bg-black rounded-full animate-pulse' : 'bg-white'}`}></div>
+                  <div className="w-full h-full relative" style={{ transform: `translate(-50%, -100%) skewX(${-skewAngle}deg) rotateX(-75deg)`, transformOrigin: 'bottom center' }}>
+                     {/* Enemy Car Sprite */}
+                     <div className="absolute bottom-0 left-1/2 transform -translate-x-1/2 w-[80px] h-[50px] md:w-[120px] md:h-[70px] flex flex-col justify-end items-center">
+                        {/* Tires */}
+                        <div className="absolute bottom-0 left-0 w-3 h-5 bg-black rounded-sm"></div>
+                        <div className="absolute bottom-0 right-0 w-3 h-5 bg-black rounded-sm"></div>
+                        
+                        {/* Car Body */}
+                        <div className={`w-full h-[80%] rounded-t-lg relative ${obs.type === 'enemy' ? 'bg-[#ff0055]' : 'bg-gray-400'}`}>
+                           {/* Rear window */}
+                           <div className="absolute top-1 left-1/2 transform -translate-x-1/2 w-[70%] h-[40%] bg-[#111] rounded-t-sm"></div>
+                           {/* Tail lights */}
+                           <div className="absolute bottom-2 left-2 w-3 h-2 bg-red-800 rounded-sm"></div>
+                           <div className="absolute bottom-2 right-2 w-3 h-2 bg-red-800 rounded-sm"></div>
+                           {/* License plate */}
+                           <div className="absolute bottom-1 left-1/2 transform -translate-x-1/2 w-4 h-2 bg-white"></div>
+                        </div>
                      </div>
                   </div>
                 </div>
               ))}
 
-              {/* Player Car (Mona) */}
+              {/* Player Car (Top Racer style Ferrari rear view) */}
               <div 
                 className="absolute bottom-[10%]"
-                style={{ left: `${playerXState}%`, width: '10%', height: '10%' }}
+                style={{ left: `${playerXState}%`, width: '10%', height: '10%', transformStyle: 'preserve-3d' }}
               >
                  {/* Un-skew and un-rotate */}
-                 <div className="w-full h-full relative" style={{ transform: `translate(-50%, -100%) rotateX(-75deg) skewX(${-skewAngle}deg)`, transformOrigin: 'bottom center' }}>
-                    <div className="absolute bottom-0 w-24 h-16 md:w-40 md:h-24 bg-black border-4 border-white shadow-[0_20px_30px_rgba(0,0,0,0.9)] flex flex-col justify-end overflow-hidden">
-                       <div className="w-full h-1/2 bg-gray-900 border-b-4 border-gray-700 flex justify-around p-1">
-                          <div className="w-1/3 h-full bg-blue-900/30"></div>
-                          <div className="w-1/3 h-full bg-blue-900/30"></div>
-                       </div>
-                       {/* Tail lights */}
-                       <div className="absolute bottom-4 left-2 w-4 h-4 md:w-6 md:h-6 bg-[#e50000] shadow-[0_0_20px_#e50000] rounded-full"></div>
-                       <div className="absolute bottom-4 right-2 w-4 h-4 md:w-6 md:h-6 bg-[#e50000] shadow-[0_0_20px_#e50000] rounded-full"></div>
+                 <div className="w-full h-full relative" style={{ transform: `translate(-50%, -100%) skewX(${-skewAngle}deg) rotateX(-75deg)`, transformOrigin: 'bottom center' }}>
+                    <div className="absolute bottom-0 left-1/2 transform -translate-x-1/2 w-[100px] h-[60px] md:w-[140px] md:h-[80px] flex flex-col justify-end items-center">
+                       {/* Left Tire */}
+                       <div className="absolute bottom-0 left-1 w-4 h-6 md:w-5 md:h-8 bg-black rounded-md"></div>
+                       {/* Right Tire */}
+                       <div className="absolute bottom-0 right-1 w-4 h-6 md:w-5 md:h-8 bg-black rounded-md"></div>
                        
-                       {/* Exhaust */}
-                       <div className="w-full h-2 md:h-4 bg-gray-800 flex justify-center items-center mt-2">
-                         <div className="w-6 md:w-8 h-full bg-yellow-400 opacity-90 blur-[2px] animate-pulse"></div>
+                       {/* Main Body (Red Ferrari-like) */}
+                       <div className="w-[90%] h-[85%] bg-[#e50000] rounded-t-2xl relative shadow-[0_10px_20px_rgba(0,0,0,0.5)]">
+                          {/* Rear Window */}
+                          <div className="absolute top-2 left-1/2 transform -translate-x-1/2 w-[70%] h-[40%] bg-gradient-to-b from-blue-900 to-black rounded-t-xl border-2 border-[#b30000]"></div>
+                          
+                          {/* Tail Lights */}
+                          <div className="absolute bottom-3 left-2 w-4 h-4 md:w-5 md:h-5 bg-red-500 rounded-full border-2 border-red-900 shadow-[0_0_10px_red]"></div>
+                          <div className="absolute bottom-3 right-2 w-4 h-4 md:w-5 md:h-5 bg-red-500 rounded-full border-2 border-red-900 shadow-[0_0_10px_red]"></div>
+                          
+                          {/* License Plate */}
+                          <div className="absolute bottom-2 left-1/2 transform -translate-x-1/2 w-8 h-3 bg-yellow-400 border border-black flex items-center justify-center">
+                            <div className="w-6 h-1 bg-black"></div>
+                          </div>
+                          
+                          {/* Exhaust Flames (if boosting) */}
+                          <div className={`absolute -bottom-2 left-3 w-2 h-4 bg-orange-400 rounded-b-full blur-[1px] ${keys.current.ArrowUp ? 'opacity-100 animate-pulse' : 'opacity-0'}`}></div>
+                          <div className={`absolute -bottom-2 right-3 w-2 h-4 bg-orange-400 rounded-b-full blur-[1px] ${keys.current.ArrowUp ? 'opacity-100 animate-pulse' : 'opacity-0'}`}></div>
                        </div>
                     </div>
                  </div>
