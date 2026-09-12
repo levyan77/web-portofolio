@@ -4,13 +4,13 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 const CANVAS_WIDTH = 800;
 const CANVAS_HEIGHT = 450;
 const FOV = 300;
-const CAM_Y = 100;
+const CAM_Y = 130;
 const HORIZON_Y = 180;
 const PLAYER_Z = 150;
 
 const LANE_WIDTH = 120;
-const GRAVITY = 1.2;
-const JUMP_FORCE = -17;
+const GRAVITY = 0.8;
+const JUMP_FORCE = -14;
 
 function project(x, y, z, curveAmt = 0) {
   if (z <= 0) return null;
@@ -39,7 +39,7 @@ export default function PhantomRunner({ onBack }) {
     frames: 0,
     score: 0,
     rings: 0,
-    speed: 8,
+    speed: 6,
     isInvulnerable: 0,
     player: {
       lane: 0, // -1, 0, 1
@@ -61,7 +61,7 @@ export default function PhantomRunner({ onBack }) {
       frames: 0,
       score: 0,
       rings: 0,
-      speed: 8,
+      speed: 6,
       isInvulnerable: 0,
       player: {
         lane: 0, x: 0, y: 0, z: PLAYER_Z, w: 40, h: 50, vy: 0, grounded: true, rollFrames: 0
@@ -127,7 +127,7 @@ export default function PhantomRunner({ onBack }) {
   const spawnPattern = () => {
     const state = engine.current;
     const r = Math.random();
-    const zSpawn = 3500; // Spawn further back since we curve
+    const zSpawn = 2500; // Adjusted spawn closer since speed is lower
     
     if (r < 0.25) {
        const tLane = Math.floor(Math.random() * 3) - 1;
@@ -163,7 +163,9 @@ export default function PhantomRunner({ onBack }) {
      const scale = pProj.scale;
      const h = 50 * scale;
      const roll = state.player.rollFrames > 0;
-     const t = state.frames * 0.4;
+     
+     // Animation speed scales with movement speed (using score which increases based on speed)
+     const t = state.score * 0.4;
      const bob = roll ? 0 : Math.abs(Math.sin(t)) * 10 * scale;
 
      ctx.save();
@@ -188,7 +190,7 @@ export default function PhantomRunner({ onBack }) {
         ctx.strokeStyle = '#fff';
         ctx.lineWidth = 2 * scale;
         ctx.beginPath();
-        ctx.arc(0, -h/2, h/3, t, t + Math.PI);
+        ctx.arc(0, -h/2, h/3, t*2, t*2 + Math.PI);
         ctx.stroke();
      } else {
         // Coat / Torso
@@ -251,10 +253,10 @@ export default function PhantomRunner({ onBack }) {
     if (!isPaused) {
        state.frames++;
        
-       // Acceleration based on SCORE
-       state.speed = Math.min(45, 10 + (state.score * 0.002));
+       // Slower acceleration, maxes out at a lower speed for Subway Surfer pacing
+       state.speed = Math.min(22, 6 + (state.score * 0.005));
 
-       const spawnInterval = Math.max(25, Math.floor(1500 / state.speed));
+       const spawnInterval = Math.max(40, Math.floor(1200 / state.speed));
        if (state.frames % spawnInterval === 0) {
           spawnPattern();
        }
@@ -263,7 +265,7 @@ export default function PhantomRunner({ onBack }) {
        const p = state.player;
        
        const targetX = p.lane * LANE_WIDTH;
-       p.x += (targetX - p.x) * 0.3;
+       p.x += (targetX - p.x) * 0.15; // Smoother lane transition
 
        if (p.rollFrames > 0) {
           p.h = 25;
@@ -278,6 +280,11 @@ export default function PhantomRunner({ onBack }) {
           p.y = 0;
           p.vy = 0;
           p.grounded = true;
+       }
+
+       // Footstep particles
+       if (p.grounded && state.speed > 5 && state.frames % 5 === 0 && p.rollFrames <= 0) {
+          spawnParticles(p.x, 0, p.z, 'rgba(150, 150, 150, 0.6)', 1);
        }
 
        if (state.isInvulnerable > 0) state.isInvulnerable--;
