@@ -368,24 +368,24 @@ export default function AllOutAttack({ onBack }) {
                  </p>
               </div>
 
-              {/* PERSONA SKILL CUT-IN */}
-              <AnimatePresence>
-                 {showCutIn && (
-                    <motion.div 
-                      initial={{ x: -2000, skewX: -45 }}
-                      animate={{ x: 0, skewX: -45 }}
-                      exit={{ x: 2000 }}
-                      transition={{ type: "spring", damping: 15 }}
-                      className="fixed top-1/3 -left-20 w-[150vw] bg-[#e50000] border-y-8 border-white py-12 z-50 overflow-hidden shadow-2xl flex items-center justify-center"
-                    >
-                       {/* High contrast polka dots */}
-                       <div className="w-full h-full absolute bg-[radial-gradient(black_4px,transparent_4px)] [background-size:16px_16px] opacity-40"></div>
-                       <h2 className="text-5xl md:text-8xl text-white font-black italic drop-shadow-[5px_5px_0_black] z-10 whitespace-nowrap tracking-tighter">
-                          LAST SPURT!! PERSONA!!
-                       </h2>
-                    </motion.div>
-                 )}
-              </AnimatePresence>
+               {/* PERSONA SKILL CUT-IN */}
+               <AnimatePresence>
+                  {showCutIn && (
+                     <motion.div 
+                       initial={{ x: '-100vw', skewX: -45 }}
+                       animate={{ x: '0vw', skewX: -45 }}
+                       exit={{ x: '100vw', skewX: -45 }}
+                       transition={{ type: "spring", damping: 15 }}
+                       className="fixed top-1/3 left-1/2 -ml-[100vw] w-[200vw] bg-[#e50000] border-y-8 border-white py-6 md:py-8 z-50 overflow-hidden shadow-2xl flex items-center justify-center"
+                     >
+                        {/* High contrast polka dots */}
+                        <div className="w-full h-full absolute bg-[radial-gradient(black_4px,transparent_4px)] [background-size:16px_16px] opacity-40"></div>
+                        <h2 className="text-4xl md:text-7xl text-white font-black italic drop-shadow-[5px_5px_0_black] z-10 whitespace-nowrap tracking-tighter">
+                           LAST SPURT!! PERSONA!!
+                        </h2>
+                     </motion.div>
+                  )}
+               </AnimatePresence>
            </div>
         )}
       </div>
