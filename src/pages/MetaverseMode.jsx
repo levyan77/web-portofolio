@@ -1,17 +1,29 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import AllOutAttack from '../games/AllOutAttack';
 import PhantomRunner from '../games/PhantomRunner';
 import PhantomRacing from '../games/PhantomRacing';
+import PhantomTetris from '../games/PhantomTetris';
 
 export default function MetaverseMode() {
   const [activeGame, setActiveGame] = useState(null); // 'all-out', 'runner', etc.
+
+  // Audio for selecting games
+  useEffect(() => {
+    const selectAudio = document.getElementById('select-sfx');
+    if (selectAudio && activeGame) {
+      selectAudio.currentTime = 0;
+      selectAudio.play().catch(e => console.log("Audio play blocked", e));
+    }
+  }, [activeGame]);
 
   const games = [
     {
       id: 'all-out',
       title: 'ALL-OUT ATTACK',
       subtitle: 'COMBAT SIMULATOR',
+      desc: 'Button mashing frenzy.',
+      color: 'bg-black',
       status: 'AVAILABLE',
       component: <AllOutAttack onBack={() => setActiveGame(null)} />
     },
@@ -19,6 +31,8 @@ export default function MetaverseMode() {
       id: 'runner',
       title: 'PHANTOM RUNNER',
       subtitle: 'MEMENTOS ESCAPE',
+      desc: 'Dodge the shadows. Keep running.',
+      color: 'bg-[#e50000]',
       status: 'AVAILABLE',
       component: <PhantomRunner onBack={() => setActiveGame(null)} />
     },
@@ -26,6 +40,8 @@ export default function MetaverseMode() {
       id: 'racing',
       title: 'MEMENTOS HIGHWAY',
       subtitle: 'RACING SIM',
+      desc: 'Top speed action. Avoid the traffic.',
+      color: 'bg-[#0000e5]',
       status: 'AVAILABLE',
       component: <PhantomRacing onBack={() => setActiveGame(null)} />
     },
@@ -33,12 +49,17 @@ export default function MetaverseMode() {
       id: 'tetris',
       title: 'STEAL THE BLOCKS',
       subtitle: 'TETRIS PUZZLE',
-      status: 'COMING SOON'
+      desc: 'Classic block stacking.',
+      color: 'bg-yellow-500',
+      status: 'AVAILABLE',
+      component: <PhantomTetris onBack={() => setActiveGame(null)} />
     },
     {
       id: 'cards',
       title: 'VELVET DUEL',
       subtitle: 'CARD BATTLE',
+      desc: 'Card battle minigame.',
+      color: 'bg-purple-600',
       status: 'COMING SOON'
     }
   ];
