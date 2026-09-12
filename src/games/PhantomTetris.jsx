@@ -12,7 +12,7 @@ const TETROMINOES = {
   O: { shape: [['O', 'O'], ['O', 'O']], color: '#ffff00', border: '#888800' },
   S: { shape: [[0, 'S', 'S'], ['S', 'S', 0], [0, 0, 0]], color: '#00ff00', border: '#008800' },
   T: { shape: [[0, 0, 0], ['T', 'T', 'T'], [0, 'T', 0]], color: '#800080', border: '#440044' },
-  Z: { shape: [['Z', 'Z', 0], [0, 'Z', 'Z'], [0, 0, 0]], color: '#e50000', border: '#660000' }, // Persona Red
+  Z: { shape: [['Z', 'Z', 0], [0, 'Z', 'Z'], [0, 0, 0]], color: '#e50000', border: '#660000' },
 };
 
 const randomTetromino = () => {
@@ -25,8 +25,8 @@ const createStage = () => Array.from(Array(STAGE_HEIGHT), () => new Array(STAGE_
 
 // --- COMPONENT ---
 export default function PhantomTetris({ onBack }) {
+  const [gameState, setGameState] = useState('start'); // 'start', 'playing', 'gameover'
   const [dropTime, setDropTime] = useState(null);
-  const [gameOver, setGameOver] = useState(true);
   
   const [player, setPlayer] = useState({
     pos: { x: 0, y: 0 },
@@ -39,7 +39,7 @@ export default function PhantomTetris({ onBack }) {
   const [score, setScore] = useState(0);
   const [rows, setRows] = useState(0);
   const [level, setLevel] = useState(1);
-  const [linesClearedAction, setLinesClearedAction] = useState(false); // For visual effect
+  const [linesClearedAction, setLinesClearedAction] = useState(false);
 
   // --- LOGIC ---
   const checkCollision = (player, stage, { x: moveX, y: moveY }) => {
@@ -62,7 +62,8 @@ export default function PhantomTetris({ onBack }) {
   const updatePlayerPos = ({ x, y, collided }) => {
     setPlayer(prev => ({
       ...prev,
-      pos: { x: (prev.pos.x += x), y: (prev.pos.y += y) },
+      // Fix: Don't use += inside the state updater!
+      pos: { x: (prev.pos.x + x), y: (prev.pos.y + y) },
       collided,
     }));
   };
@@ -92,24 +93,21 @@ export default function PhantomTetris({ onBack }) {
       clonedPlayer.pos.x += offset;
       offset = -(offset + (offset > 0 ? 1 : -1));
       if (offset > clonedPlayer.tetromino[0].length) {
-        rotate(clonedPlayer.tetromino, -dir); // Revert
-        clonedPlayer.pos.x = pos; // Revert
+        rotate(clonedPlayer.tetromino, -dir);
+        clonedPlayer.pos.x = pos;
         return;
       }
     }
     setPlayer(clonedPlayer);
   };
 
-  // Stage update hook
   useEffect(() => {
     setRows(0);
     const updateStage = prevStage => {
-      // First flush the stage
       const newStage = prevStage.map(row =>
         row.map(cell => (cell[1] === 'clear' ? [0, 'clear'] : cell))
       );
 
-      // Then draw the tetromino
       player.tetromino.forEach((row, y) => {
         row.forEach((value, x) => {
           if (value !== 0) {
@@ -121,7 +119,6 @@ export default function PhantomTetris({ onBack }) {
         });
       });
 
-      // Then check if we got some score if collided
       if (player.collided) {
         resetPlayer();
         const sweepRows = newStage.reduce((ack, row) => {
@@ -142,7 +139,6 @@ export default function PhantomTetris({ onBack }) {
     setStage(prev => updateStage(prev));
   }, [player.collided, player.pos.x, player.pos.y, player.tetromino, resetPlayer]);
 
-  // Score hook
   useEffect(() => {
     if (rows > 0) {
       const linePoints = [40, 100, 300, 1200];
@@ -152,15 +148,10 @@ export default function PhantomTetris({ onBack }) {
          setLinesClearedAction(true);
          setTimeout(() => setLinesClearedAction(false), 1000);
       }
-      
-      // Update level every 10 lines (for simplicity, using score threshold here)
-      // Actually standard tetris is 10 lines = 1 level
-      // We will increment level randomly for demo, or based on score.
     }
   }, [rows, level]);
 
-  const drop = () => {
-    // Increase level when player has cleared 10 rows
+  const drop = useCallback(() => {
     if (score > level * 1000) {
       setLevel(prev => prev + 1);
       setDropTime(1000 / (level + 1) + 200);
@@ -169,19 +160,17 @@ export default function PhantomTetris({ onBack }) {
     if (!checkCollision(player, stage, { x: 0, y: 1 })) {
       updatePlayerPos({ x: 0, y: 1, collided: false });
     } else {
-      // Game Over
       if (player.pos.y < 1) {
-        setGameOver(true);
+        setGameState('gameover');
         setDropTime(null);
       }
       updatePlayerPos({ x: 0, y: 0, collided: true });
     }
-  };
+  }, [player, stage, score, level]);
 
   const keyUp = ({ keyCode }) => {
-    if (!gameOver) {
-      // Activate gravity again
-      if (keyCode === 40) { // Down
+    if (gameState === 'playing') {
+      if (keyCode === 40) {
         setDropTime(1000 / level + 200);
       }
     }
@@ -206,38 +195,27 @@ export default function PhantomTetris({ onBack }) {
     }
   };
 
-  const move = ({ keyCode }) => {
-    if (!gameOver) {
-      if (keyCode === 37) {
-        movePlayer(-1);
-      } else if (keyCode === 39) {
-        movePlayer(1);
-      } else if (keyCode === 40) {
-        dropPlayer();
-      } else if (keyCode === 38) {
-        playerRotate(stage, 1);
-      } else if (keyCode === 32) { // Space for hard drop
-        hardDrop();
-      }
+  const move = useCallback(({ keyCode }) => {
+    if (gameState === 'playing') {
+      if (keyCode === 37) movePlayer(-1);
+      else if (keyCode === 39) movePlayer(1);
+      else if (keyCode === 40) dropPlayer();
+      else if (keyCode === 38) playerRotate(stage, 1);
+      else if (keyCode === 32) hardDrop();
     }
-  };
+  }, [gameState, playerRotate, movePlayer, dropPlayer, hardDrop, stage]);
 
-  // Game Loop
   useEffect(() => {
-    if (dropTime !== null && !gameOver) {
+    if (dropTime !== null && gameState === 'playing') {
       const dropInterval = setInterval(() => {
         drop();
       }, dropTime);
-      return () => {
-        clearInterval(dropInterval);
-      };
+      return () => clearInterval(dropInterval);
     }
-  }, [dropTime, drop, gameOver]);
+  }, [dropTime, drop, gameState]);
 
-  // Key event listeners
   useEffect(() => {
      const handleKeyDown = (e) => {
-        // Prevent default scrolling for arrows and space
         if([32, 37, 38, 39, 40].indexOf(e.keyCode) > -1) {
             e.preventDefault();
         }
@@ -260,7 +238,7 @@ export default function PhantomTetris({ onBack }) {
     resetPlayer();
     setScore(0);
     setLevel(1);
-    setGameOver(false);
+    setGameState('playing');
   };
 
   return (
@@ -276,8 +254,8 @@ export default function PhantomTetris({ onBack }) {
 
       <div className="w-full max-w-lg flex flex-col items-center relative z-10 px-4">
         {/* Header Title */}
-        <div className="w-full flex justify-center mb-6">
-           <div className="bg-[#e50000] text-white font-black text-2xl md:text-4xl px-6 py-2 border-4 border-white transform -rotate-3 shadow-[8px_8px_0_rgba(255,255,255,0.2)]">
+        <div className="w-full flex justify-center mb-4 md:mb-6">
+           <div className="bg-[#e50000] text-white font-black text-xl md:text-4xl px-6 py-2 border-4 border-white transform -rotate-3 shadow-[8px_8px_0_rgba(255,255,255,0.2)]">
               STEAL THE BLOCKS
            </div>
         </div>
@@ -285,25 +263,21 @@ export default function PhantomTetris({ onBack }) {
         {/* Game Layout */}
         <div className="flex flex-row w-full justify-center gap-2 md:gap-8 relative">
            
-           {/* Visual effect for Tetris (4 lines cleared) */}
            {linesClearedAction && (
               <div className="absolute inset-0 z-50 flex items-center justify-center pointer-events-none">
-                 <div className="bg-black text-[#e50000] font-black text-5xl md:text-7xl p-4 transform rotate-12 border-4 border-[#e50000] animate-ping">
+                 <div className="bg-black text-[#e50000] font-black text-4xl md:text-7xl p-4 transform rotate-12 border-4 border-[#e50000] animate-ping text-center">
                     TAKE YOUR HEART!
                  </div>
               </div>
            )}
            
-           {/* Tetris Board */}
-           <div className="bg-[#111] p-1 border-4 border-white shadow-[10px_10px_0_#e50000]">
+           {/* Tetris Board FIX: Using aspect-[10/20] and constraining height so it perfectly fits screens without overflowing! */}
+           <div className="relative h-[55vh] md:h-[65vh] max-h-[600px] aspect-[10/20] bg-[#111] p-1 border-2 md:border-4 border-white shadow-[8px_8px_0_#e50000]">
              <div 
-               className="grid bg-[#222]" 
+               className="w-full h-full bg-[#222] grid" 
                style={{ 
-                  gridTemplateRows: `repeat(${STAGE_HEIGHT}, calc(25vw / ${STAGE_WIDTH}))`,
-                  gridTemplateColumns: `repeat(${STAGE_WIDTH}, calc(25vw / ${STAGE_WIDTH}))`,
-                  width: '100%',
-                  maxWidth: '300px',
-                  maxHeight: '600px'
+                  gridTemplateRows: `repeat(${STAGE_HEIGHT}, 1fr)`,
+                  gridTemplateColumns: `repeat(${STAGE_WIDTH}, 1fr)`,
                }}
              >
                {stage.map(row => row.map((cell, x) => (
@@ -311,17 +285,30 @@ export default function PhantomTetris({ onBack }) {
                    key={x} 
                    style={{
                      background: cell[0] === 0 ? 'rgba(0,0,0,0.8)' : TETROMINOES[cell[0]].color,
-                     border: cell[0] === 0 ? '1px solid rgba(255,255,255,0.05)' : `4px solid ${TETROMINOES[cell[0]].border}`,
+                     border: cell[0] === 0 ? '1px solid rgba(255,255,255,0.05)' : `2px solid ${TETROMINOES[cell[0]].border}`,
                      borderRadius: cell[0] === 0 ? '0' : '2px',
                    }}
                  />
                )))}
              </div>
              
-             {/* Game Over Overlay */}
-             {gameOver && (
+             {/* Start State */}
+             {gameState === 'start' && (
+                <div className="absolute inset-0 z-40 bg-black/80 flex flex-col items-center justify-center border-4 border-white m-1">
+                   <p className="text-white font-black text-xl mb-4 text-center px-2">READY?</p>
+                   <button 
+                     onClick={startGame} 
+                     className="bg-[#e50000] text-white font-black text-xl px-6 py-2 transform hover:bg-white hover:text-black transition-colors"
+                   >
+                     START
+                   </button>
+                </div>
+             )}
+
+             {/* Game Over State */}
+             {gameState === 'gameover' && (
                 <div className="absolute inset-0 z-40 bg-black/80 flex flex-col items-center justify-center border-4 border-[#e50000] m-1">
-                   <p className="text-[#e50000] font-black text-4xl mb-4 transform -rotate-6">BUSTED</p>
+                   <p className="text-[#e50000] font-black text-3xl md:text-4xl mb-4 transform -rotate-6">BUSTED</p>
                    <button 
                      onClick={startGame} 
                      className="bg-white text-black font-black text-xl px-6 py-2 transform rotate-2 hover:bg-[#e50000] hover:text-white transition-colors"
@@ -343,7 +330,7 @@ export default function PhantomTetris({ onBack }) {
                  <p className="text-white font-black text-lg md:text-xl">{level}</p>
               </div>
               
-              {!gameOver && (
+              {gameState === 'playing' && (
                  <div className="mt-auto hidden md:flex flex-col gap-2 text-white text-xs font-bold border-t-2 border-gray-600 pt-2">
                     <p>⬅️ ➡️ Move</p>
                     <p>⬆️ Rotate</p>
@@ -355,7 +342,7 @@ export default function PhantomTetris({ onBack }) {
         </div>
         
         {/* Mobile Controls (Only visible on small screens) */}
-        {!gameOver && (
+        {gameState === 'playing' && (
            <div className="md:hidden flex flex-col items-center gap-4 mt-8 w-full max-w-xs">
               <button 
                  onClick={() => playerRotate(stage, 1)}
