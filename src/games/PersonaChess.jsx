@@ -2,19 +2,115 @@ import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Chess } from 'chess.js';
 
+// --- SIMPLE CHESS AI ---
+const PIECE_VALUES = { p: 10, n: 30, b: 30, r: 50, q: 90, k: 900 };
+
+const evaluateBoard = (chess) => {
+  let score = 0;
+  const board = chess.board();
+  for (let r = 0; r < 8; r++) {
+    for (let c = 0; c < 8; c++) {
+      const piece = board[r][c];
+      if (piece) {
+        const val = PIECE_VALUES[piece.type];
+        // Center control bonus for simplicity
+        const centerBonus = (r >= 3 && r <= 4 && c >= 3 && c <= 4) ? 1 : 0;
+        score += piece.color === 'w' ? (val + centerBonus) : -(val + centerBonus);
+      }
+    }
+  }
+  return score;
+};
+
+const minimax = (chess, depth, alpha, beta, isMaximizingPlayer) => {
+  if (depth === 0 || chess.isGameOver()) {
+    return evaluateBoard(chess);
+  }
+  const moves = chess.moves();
+  if (isMaximizingPlayer) {
+    let maxEval = -Infinity;
+    for (let move of moves) {
+      chess.move(move);
+      let ev = minimax(chess, depth - 1, alpha, beta, false);
+      chess.undo();
+      maxEval = Math.max(maxEval, ev);
+      alpha = Math.max(alpha, ev);
+      if (beta <= alpha) break;
+    }
+    return maxEval;
+  } else {
+    let minEval = Infinity;
+    for (let move of moves) {
+      chess.move(move);
+      let ev = minimax(chess, depth - 1, alpha, beta, true);
+      chess.undo();
+      minEval = Math.min(minEval, ev);
+      beta = Math.min(beta, ev);
+      if (beta <= alpha) break;
+    }
+    return minEval;
+  }
+};
+
+const getBestMove = (chess, depth) => {
+  const moves = chess.moves();
+  if (moves.length === 0) return null;
+  moves.sort(() => Math.random() - 0.5); // Shuffle for variety
+  
+  let bestMove = null;
+  let bestValue = Infinity; // AI plays Black (minimizing)
+
+  for (let move of moves) {
+    chess.move(move);
+    const boardValue = minimax(chess, depth - 1, -Infinity, Infinity, true);
+    chess.undo();
+    if (boardValue < bestValue) {
+      bestValue = boardValue;
+      bestMove = move;
+    }
+  }
+  return bestMove || moves[0];
+};
+
 export default function PersonaChess({ onBack }) {
   const [game, setGame] = useState(new Chess());
   const [selectedSquare, setSelectedSquare] = useState(null);
   const [validMoves, setValidMoves] = useState([]);
   const [checkAlert, setCheckAlert] = useState(false);
+  const [gameMode, setGameMode] = useState('2p'); // '2p', 'easy', 'normal', 'hard'
+  const [isThinking, setIsThinking] = useState(false);
 
   // Unicode chess pieces mapping
   const PIECE_SYMBOLS = {
     p: '♟', n: '♞', b: '♝', r: '♜', q: '♛', k: '♚'
   };
 
+  useEffect(() => {
+    if (gameMode !== '2p' && game.turn() === 'b' && !game.isGameOver()) {
+       setIsThinking(true);
+       
+       // Use setTimeout to allow UI to render "Thinking..." state
+       const timer = setTimeout(() => {
+          const depth = gameMode === 'easy' ? 1 : gameMode === 'normal' ? 2 : 3;
+          const bestMove = getBestMove(game, depth);
+          
+          if (bestMove) {
+             game.move(bestMove);
+             setGame(new Chess(game.fen()));
+             if (game.inCheck()) {
+                setCheckAlert(true);
+                setTimeout(() => setCheckAlert(false), 2000);
+             }
+          }
+          setIsThinking(false);
+       }, 300);
+       
+       return () => clearTimeout(timer);
+    }
+  }, [game.fen(), gameMode]);
+
   const handleSquareClick = (square) => {
-    if (game.isGameOver()) return;
+    if (game.isGameOver() || (gameMode !== '2p' && game.turn() === 'b') || isThinking) return;
 
     // If we click on a valid move square (and have a selected piece)
     if (selectedSquare && validMoves.includes(square)) {
@@ -53,12 +149,13 @@ export default function PersonaChess({ onBack }) {
      setGame(new Chess());
      setSelectedSquare(null);
      setValidMoves([]);
+     setIsThinking(false);
   };
 
   const board = game.board();
 
   return (
-    <div className="w-full flex flex-col items-center select-none overflow-hidden touch-none relative min-h-[700px] bg-[#111]">
+    <div className="w-full flex flex-col items-center select-none overflow-hidden touch-none relative min-h-screen pb-10 bg-[#111]">
       <div className="w-full flex justify-between items-start max-w-4xl mx-auto mb-2 px-4 pt-4 relative z-20">
         <button 
           onClick={onBack}
@@ -71,15 +168,31 @@ export default function PersonaChess({ onBack }) {
       <div className="w-[95%] max-w-2xl relative z-10 flex flex-col items-center flex-1 mt-4">
         
         {/* HEADER */}
-        <div className="w-full bg-[#e50000] border-4 border-black p-4 shadow-[8px_8px_0_white] transform -skew-x-2 mb-6 flex justify-between items-center">
+        <div className="w-full bg-[#e50000] border-4 border-black p-4 shadow-[8px_8px_0_white] transform -skew-x-2 mb-2 flex justify-between items-center">
            <div>
               <h1 className="text-3xl font-black italic text-white drop-shadow-[2px_2px_0_black]">ROYAL GAME</h1>
-              <p className="text-black font-bold text-sm">Persona Chess - Local 2P</p>
+              <p className="text-black font-bold text-xs md:text-sm">Persona Chess</p>
            </div>
            
-           <div className={`px-4 py-2 font-black italic text-xl border-2 border-black ${game.turn() === 'w' ? 'bg-white text-black' : 'bg-black text-white'}`}>
-              {game.turn() === 'w' ? 'WHITE TURN' : 'BLACK TURN'}
+           <div className={`px-2 md:px-4 py-1 md:py-2 font-black italic text-sm md:text-xl border-2 border-black ${game.turn() === 'w' ? 'bg-white text-black' : 'bg-black text-white'}`}>
+              {game.turn() === 'w' ? 'WHITE TURN' : isThinking ? 'SHADOW THINKING...' : 'BLACK TURN'}
            </div>
+        </div>
+
+        {/* GAME MODE SELECTOR */}
+        <div className="flex flex-wrap justify-center gap-2 mb-6 mt-2">
+           <button onClick={() => { setGameMode('2p'); resetGame(); }} className={`px-4 py-1 font-black italic border-2 border-black transform -skew-x-6 text-sm ${gameMode === '2p' ? 'bg-yellow-400 text-black shadow-[3px_3px_0_white]' : 'bg-gray-800 text-white'}`}>
+              LOCAL 2P
+           </button>
+           <button onClick={() => { setGameMode('easy'); resetGame(); }} className={`px-4 py-1 font-black italic border-2 border-black transform -skew-x-6 text-sm ${gameMode === 'easy' ? 'bg-green-400 text-black shadow-[3px_3px_0_white]' : 'bg-gray-800 text-white'}`}>
+              VS SHADOW (EASY)
+           </button>
+           <button onClick={() => { setGameMode('normal'); resetGame(); }} className={`px-4 py-1 font-black italic border-2 border-black transform -skew-x-6 text-sm ${gameMode === 'normal' ? 'bg-blue-400 text-black shadow-[3px_3px_0_white]' : 'bg-gray-800 text-white'}`}>
+              VS AKECHI (NORMAL)
+           </button>
+           <button onClick={() => { setGameMode('hard'); resetGame(); }} className={`px-4 py-1 font-black italic border-2 border-black transform -skew-x-6 text-sm ${gameMode === 'hard' ? 'bg-[#e50000] text-white shadow-[3px_3px_0_white]' : 'bg-gray-800 text-white'}`}>
+              VS TWINS (HARD)
+           </button>
         </div>
 
         {/* CHESS BOARD */}
@@ -125,13 +238,13 @@ export default function PersonaChess({ onBack }) {
            </div>
            
            {/* Decorator borders */}
-           <div className="absolute -top-4 -left-4 w-8 h-8 bg-black"></div>
-           <div className="absolute -bottom-4 -right-4 w-8 h-8 bg-[#e50000]"></div>
+           <div className="absolute -top-4 -left-4 w-8 h-8 bg-black border border-white"></div>
+           <div className="absolute -bottom-4 -right-4 w-8 h-8 bg-[#e50000] border border-black"></div>
         </div>
 
         <button 
            onClick={resetGame}
-           className="mt-8 bg-white text-black px-6 py-2 font-black italic border-4 border-black hover:bg-black hover:text-white transition-colors shadow-[4px_4px_0_#e50000] transform skew-x-12"
+           className="mt-10 bg-white text-black px-8 py-3 font-black italic border-4 border-black hover:bg-black hover:text-white transition-colors shadow-[4px_4px_0_#e50000] transform skew-x-12"
         >
            RESET BOARD
         </button>
