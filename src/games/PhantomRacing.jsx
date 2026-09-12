@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { motion } from 'framer-motion';
 
-const MAX_OBSTACLES = 6;
+const MAX_OBSTACLES = 8;
 
 export default function PhantomRacing({ onBack }) {
   const [gameState, setGameState] = useState('start'); 
@@ -10,9 +9,10 @@ export default function PhantomRacing({ onBack }) {
   const score = useRef(0);
   const speed = useRef(0);
   const playerX = useRef(50);
-  const obstacles = useRef(Array(MAX_OBSTACLES).fill().map(() => ({ active: false, x: 0, y: 0, type: 'traffic' })));
+  // obstacles now have a speed property
+  const obstacles = useRef(Array(MAX_OBSTACLES).fill().map(() => ({ active: false, x: 0, y: 0, speed: 0, type: 'traffic', lane: 0 })));
   
-  // DOM Refs for direct manipulation (Zero React Re-renders during gameplay)
+  // DOM Refs
   const scoreTextRef = useRef(null);
   const speedTextRef = useRef(null);
   const roadRef = useRef(null);
@@ -27,7 +27,7 @@ export default function PhantomRacing({ onBack }) {
   const lastTime = useRef(0);
   const keys = useRef({ KeyA: false, KeyD: false, KeyW: false, KeyS: false });
 
-  // Game Loop (Highly Optimized - Direct DOM Manipulation)
+  // Game Loop
   const gameLoop = useCallback((time) => {
     if (gameState !== 'playing') return;
 
@@ -37,14 +37,20 @@ export default function PhantomRacing({ onBack }) {
     // 1. Math & Physics
     const currentScore = score.current;
     const currentSpeed = speed.current;
+    
+    // Curving (Left/Right)
     const currentCurve = Math.sin(currentScore / 300) * 0.6 + Math.cos(currentScore / 700) * 0.4;
+    // Hills (Up/Down Pitch)
+    const hillCurve = Math.sin(currentScore / 450) * 0.5 + Math.cos(currentScore / 800) * 0.3; // -0.8 to 0.8
+    const pitch = 76 + (hillCurve * 8); // fluctuates between 69.6 and 82.4 degrees
 
     // Steering
-    if (keys.current.KeyA) playerX.current -= 0.06 * deltaTime;
-    if (keys.current.KeyD) playerX.current += 0.06 * deltaTime;
+    let steerTilt = 0;
+    if (keys.current.KeyA) { playerX.current -= 0.07 * deltaTime; steerTilt = -8; }
+    if (keys.current.KeyD) { playerX.current += 0.07 * deltaTime; steerTilt = 8; }
 
     // Centrifugal Force
-    playerX.current -= (currentCurve * (currentSpeed / 100) * 0.015) * deltaTime;
+    playerX.current -= (currentCurve * (currentSpeed / 100) * 0.02) * deltaTime;
 
     let isOffroad = false;
     if (playerX.current < 5) { playerX.current = 5; isOffroad = true; }
@@ -52,24 +58,34 @@ export default function PhantomRacing({ onBack }) {
     
     // Acceleration
     let targetSpeed = 100 + Math.min(currentScore / 50, 250); 
-    if (keys.current.KeyS) targetSpeed = 40; 
-    if (keys.current.KeyW) targetSpeed += 80; 
-    if (isOffroad) targetSpeed = 30; 
+    if (keys.current.KeyS) targetSpeed = 50; 
+    if (keys.current.KeyW) targetSpeed += 100; // Top gear nitro
+    if (isOffroad) targetSpeed = 40; // Grass slows you down heavily
     
     speed.current = currentSpeed + (targetSpeed - currentSpeed) * 0.05;
     score.current = currentScore + (speed.current / 100) * (deltaTime / 16);
 
-    // 2. Obstacle Management
-    // Spawn
-    if (Math.random() < 0.015 + (speed.current / 15000)) {
+    // 2. Obstacle (Traffic) Management
+    // Spawn traffic in distinct lanes
+    if (Math.random() < 0.02 + (speed.current / 15000)) {
       const inactiveIdx = obstacles.current.findIndex(o => !o.active);
       if (inactiveIdx !== -1) {
-        obstacles.current[inactiveIdx] = {
-          active: true,
-          x: 15 + Math.random() * 70,
-          y: -20,
-          type: Math.random() > 0.8 ? 'enemy' : 'traffic'
-        };
+        const lanes = [20, 40, 60, 80];
+        const chosenLane = lanes[Math.floor(Math.random() * lanes.length)];
+        
+        // Ensure no immediate overlap in the same lane
+        const isLaneOccupied = obstacles.current.some(o => o.active && Math.abs(o.x - chosenLane) < 10 && o.y < 20);
+        
+        if (!isLaneOccupied) {
+           obstacles.current[inactiveIdx] = {
+             active: true,
+             x: chosenLane,
+             y: -30, // Spawn further back on the horizon
+             speed: 90 + Math.random() * 60, // Traffic goes 90 - 150 KM/H
+             type: Math.random() > 0.8 ? 'enemy' : 'traffic',
+             lane: chosenLane
+           };
+        }
       }
     }
 
@@ -79,15 +95,18 @@ export default function PhantomRacing({ onBack }) {
     obstacles.current.forEach((obs, idx) => {
       if (!obs.active) return;
       
-      obs.y += (speed.current * 0.012) * (deltaTime / 16);
+      // RELATIVE SPEED: If you go 250 and they go 100, you approach at 150.
+      // If you brake to 50 and they go 100, they drive AWAY from you (-50).
+      const relativeSpeed = speed.current - obs.speed;
+      obs.y += (relativeSpeed * 0.012) * (deltaTime / 16);
       
-      // Collision
+      // Collision (Only if they are visually at the same depth as the player)
       if (obs.y > 80 && obs.y < 95) {
-        if (Math.abs(obs.x - playerX.current) < 6) collided = true;
+        if (Math.abs(obs.x - playerX.current) < 8) collided = true;
       }
       
-      // Despawn
-      if (obs.y > 120) obs.active = false;
+      // Despawn if they fall behind the camera (y > 120) or drive too far ahead (y < -100)
+      if (obs.y > 130 || obs.y < -100) obs.active = false;
     });
 
     if (collided) {
@@ -102,34 +121,35 @@ export default function PhantomRacing({ onBack }) {
       speedTextRef.current.className = `${speed.current > 250 ? 'text-[#e50000] animate-pulse' : 'text-yellow-400'} font-black text-xs md:text-xl drop-shadow-md`;
     }
 
-    const skewAngle = currentCurve * -40; 
-    const xOffset = currentCurve * -30; 
-    const bgPan = currentCurve * 20; 
+    const skewAngle = currentCurve * -45; 
+    const xOffset = currentCurve * -40; 
+    
+    // Parallax background (Pan horizontally opposite to curve, move vertically opposite to pitch)
+    const bgPanX = currentCurve * 25; 
+    const bgPanY = hillCurve * 15; // Horizon moves up/down
 
     if (roadRef.current) {
-      roadRef.current.style.transform = `translateX(calc(-50% + ${xOffset}%)) rotateX(78deg) skewX(${skewAngle}deg)`;
-      // Animate road textures using background position
-      const texturePan = score.current * 4;
+      // Dynamic Pitch for hills!
+      roadRef.current.style.transform = `translateX(calc(-50% + ${xOffset}%)) rotateX(${pitch}deg) skewX(${skewAngle}deg)`;
+      const texturePan = score.current * 5;
       const roadSurface = roadRef.current.children[1];
       if (roadSurface) {
          roadSurface.style.backgroundPosition = `0 ${texturePan}px`;
-         // Center line
          roadSurface.children[0].style.backgroundPosition = `0 ${texturePan}px`;
-         // Rumble strips
          roadSurface.children[1].style.backgroundPosition = `0 ${texturePan}px`;
          roadSurface.children[2].style.backgroundPosition = `0 ${texturePan}px`;
       }
-      // Grass pan
       roadRef.current.children[0].style.backgroundPosition = `0 ${texturePan}px`;
     }
 
-    if (bgRef.current) bgRef.current.style.transform = `translateX(${bgPan}%)`;
+    if (bgRef.current) bgRef.current.style.transform = `translate(${bgPanX}%, ${bgPanY}%)`;
+    
     if (playerRef.current) {
        playerRef.current.style.left = `${playerX.current}%`;
-       playerRef.current.children[0].style.transform = `translate(-50%, -100%) skewX(${-skewAngle}deg) rotateX(-78deg)`;
+       // Un-skew and un-pitch the car, but apply a Z-rotation for leaning into turns
+       playerRef.current.children[0].style.transform = `translate(-50%, -100%) skewX(${-skewAngle}deg) rotateX(-${pitch}deg) rotateZ(${steerTilt}deg)`;
     }
 
-    // Update flames
     if (flameLRef.current) flameLRef.current.style.opacity = keys.current.KeyW ? '1' : '0';
     if (flameRRef.current) flameRRef.current.style.opacity = keys.current.KeyW ? '1' : '0';
 
@@ -141,12 +161,15 @@ export default function PhantomRacing({ onBack }) {
         el.style.display = 'block';
         el.style.left = `${obs.x}%`;
         el.style.top = `${obs.y}%`;
-        el.children[0].style.transform = `translate(-50%, -100%) skewX(${-skewAngle}deg) rotateX(-78deg)`;
         
-        // Update car color based on type
+        // Scale traffic visually slightly based on Y to exaggerate depth
+        const depthScale = Math.max(0.2, (obs.y + 30) / 100); 
+        // Un-skew and un-pitch traffic exactly like the player
+        el.children[0].style.transform = `translate(-50%, -100%) skewX(${-skewAngle}deg) rotateX(-${pitch}deg) scale(${1 + (depthScale * 0.2)})`;
+        
         const body = el.children[0].children[0].children[2];
         if (body) {
-           body.style.backgroundColor = obs.type === 'enemy' ? '#ff0055' : '#2563eb'; // Red or Blue
+           body.style.backgroundColor = obs.type === 'enemy' ? '#ff0055' : '#2563eb';
         }
       } else {
         el.style.display = 'none';
@@ -223,13 +246,15 @@ export default function PhantomRacing({ onBack }) {
           onTouchStart={handleTouchMove}
         >
           {/* Background / Sky */}
-          <div ref={bgRef} className="absolute top-0 left-[-50%] w-[200%] h-[45%] bg-gradient-to-b from-[#1a0000] to-[#4a0000] z-0 border-b-2 border-black">
-            <div className="absolute bottom-0 left-0 w-full h-[60%] flex items-end opacity-80">
-               {[...Array(30)].map((_, i) => (
-                 <div key={i} className="bg-[#2a0000]" style={{ width: `${(i%5)+4}%`, height: `${(i*13)%80 + 20}%`, clipPath: 'polygon(50% 0%, 0% 100%, 100% 100%)', marginLeft: '-2%' }}></div>
-               ))}
+          <div className="absolute inset-0 overflow-hidden pointer-events-none">
+            <div ref={bgRef} className="absolute top-[-10%] left-[-50%] w-[200%] h-[55%] bg-gradient-to-b from-[#1a0000] to-[#4a0000] z-0 border-b-2 border-black">
+              <div className="absolute bottom-0 left-0 w-full h-[60%] flex items-end opacity-80">
+                 {[...Array(30)].map((_, i) => (
+                   <div key={i} className="bg-[#2a0000]" style={{ width: `${(i%5)+4}%`, height: `${(i*13)%80 + 20}%`, clipPath: 'polygon(50% 0%, 0% 100%, 100% 100%)', marginLeft: '-2%' }}></div>
+                 ))}
+              </div>
+              <div className="absolute top-[10%] left-[60%] w-20 h-20 bg-[#facc15] rounded-full z-0 opacity-90 blur-[1px]"></div>
             </div>
-            <div className="absolute top-[10%] left-[60%] w-20 h-20 bg-[#facc15] rounded-full z-0 opacity-90 blur-[1px]"></div>
           </div>
 
           {/* Ground Plane */}
@@ -264,7 +289,7 @@ export default function PhantomRacing({ onBack }) {
 
                 {/* Player Car */}
                 <div ref={playerRef} className="absolute bottom-[10%]" style={{ width: '10%', height: '10%', transformStyle: 'preserve-3d' }}>
-                   <div className="w-full h-full relative" style={{ transformOrigin: 'bottom center' }}>
+                   <div className="w-full h-full relative transition-transform duration-75" style={{ transformOrigin: 'bottom center' }}>
                       <div className="absolute bottom-0 left-1/2 transform -translate-x-1/2 w-[120px] h-[70px] md:w-[180px] md:h-[100px] flex flex-col justify-end items-center">
                          <div className="absolute bottom-0 left-1 w-5 h-8 md:w-7 md:h-12 bg-black rounded-md border border-gray-800"></div>
                          <div className="absolute bottom-0 right-1 w-5 h-8 md:w-7 md:h-12 bg-black rounded-md border border-gray-800"></div>
@@ -277,8 +302,8 @@ export default function PhantomRacing({ onBack }) {
                             <div className="absolute bottom-3 right-2 w-5 h-5 md:w-6 md:h-6 bg-[#ff3333] rounded-full border-2 border-[#660000] shadow-[0_0_15px_red]"></div>
                             <div className="absolute bottom-2 left-1/2 transform -translate-x-1/2 w-10 h-4 bg-yellow-400 border border-black flex items-center justify-center font-black text-[8px]">TOP</div>
                             
-                            <div ref={flameLRef} className="absolute -bottom-3 left-4 w-3 h-6 bg-orange-400 rounded-b-full blur-[2px] opacity-0 animate-pulse"></div>
-                            <div ref={flameRRef} className="absolute -bottom-3 right-4 w-3 h-6 bg-orange-400 rounded-b-full blur-[2px] opacity-0 animate-pulse"></div>
+                            <div ref={flameLRef} className="absolute -bottom-3 left-4 w-3 h-6 bg-orange-400 rounded-b-full blur-[2px] opacity-0 animate-pulse transition-opacity"></div>
+                            <div ref={flameRRef} className="absolute -bottom-3 right-4 w-3 h-6 bg-orange-400 rounded-b-full blur-[2px] opacity-0 animate-pulse transition-opacity"></div>
                          </div>
                       </div>
                    </div>
