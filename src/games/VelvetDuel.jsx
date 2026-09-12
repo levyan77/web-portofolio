@@ -258,11 +258,6 @@ export default function VelvetDuel({ onBack }) {
   const Card = ({ card, onClick, isSelected, isPlayable, small = false }) => {
     if (!card) return null;
     
-    // Increase base sizes so text is legible
-    const baseClass = small 
-      ? "w-20 h-28 md:w-24 md:h-36" 
-      : "w-28 h-40 md:w-36 md:h-52";
-    
     // Yu-Gi-Oh aesthetic normal monster color
     const frameColor = 'bg-[#c87635]'; 
     const bgColor = 'bg-[#c38c4b]';
@@ -272,24 +267,29 @@ export default function VelvetDuel({ onBack }) {
         whileHover={onClick && isPlayable ? { y: -10 } : {}}
         onClick={onClick}
         className={`
-          ${baseClass} ${bgColor} p-1 rounded-sm shadow-xl flex flex-col justify-between relative cursor-pointer transition-all
+          ${bgColor} p-1 rounded-sm shadow-xl flex flex-col justify-between relative cursor-pointer transition-all
           ${isSelected ? 'shadow-[0_0_20px_rgba(253,224,71,1)] -translate-y-4 ring-2 ring-yellow-400' : 'border border-black'}
           ${!isPlayable && onClick ? 'brightness-[0.4] opacity-90' : ''}
         `}
+        style={{
+           aspectRatio: '2.2/3.2',
+           height: small ? 'max(14vh, 100px)' : 'max(20vh, 130px)',
+           maxHeight: small ? '140px' : '220px'
+        }}
       >
         <div className={`w-full h-full ${frameColor} border border-black/40 flex flex-col p-[2px]`}>
            {/* Name Row */}
-           <div className="flex justify-between items-center border border-black/30 p-[2px] shadow-sm bg-gradient-to-r from-gray-100 to-gray-300">
-              <span className="font-serif font-black uppercase truncate text-black drop-shadow-sm" style={{ fontSize: small ? '8px' : '10px' }}>{card.name}</span>
-              <div className="w-3 h-3 rounded-full bg-red-600 text-white font-bold flex items-center justify-center shadow-inner shrink-0" style={{ fontSize: '8px' }}>
+           <div className="flex justify-between items-center border border-black/30 p-px shadow-sm bg-gradient-to-r from-gray-100 to-gray-300">
+              <span className="font-serif font-black uppercase truncate text-black drop-shadow-sm leading-none" style={{ fontSize: small ? 'clamp(6px, 1.5vh, 10px)' : 'clamp(8px, 2vh, 12px)' }}>{card.name}</span>
+              <div className="w-[1.5vh] h-[1.5vh] min-w-[12px] min-h-[12px] max-w-[16px] max-h-[16px] rounded-full bg-red-600 text-white font-bold flex items-center justify-center shadow-inner shrink-0" style={{ fontSize: 'clamp(6px, 1vh, 8px)' }}>
                  {card.element.charAt(0)}
               </div>
            </div>
            
            {/* Level/Stars */}
-           <div className="flex justify-end mt-[2px] pr-1 h-3">
+           <div className="flex justify-end mt-[2px] pr-1 h-[1.5vh] min-h-[10px]">
               {[...Array(card.cost)].map((_, i) => (
-                <span key={i} className="text-yellow-400 leading-none drop-shadow-sm -ml-0.5" style={{ fontSize: small ? '8px' : '10px' }}>⭐</span>
+                <span key={i} className="text-yellow-400 leading-none drop-shadow-sm -ml-0.5" style={{ fontSize: small ? 'clamp(6px, 1.2vh, 10px)' : 'clamp(8px, 1.5vh, 12px)' }}>⭐</span>
               ))}
            </div>
            
@@ -297,22 +297,22 @@ export default function VelvetDuel({ onBack }) {
            <div className="border-[1.5px] border-gray-400 bg-gradient-to-b from-gray-100 to-gray-400 flex-grow flex items-center justify-center my-[2px] shadow-inner relative overflow-hidden">
               {/* Fake foil background */}
               <div className="absolute inset-0 bg-gradient-to-br from-transparent via-white/20 to-transparent transform -skew-x-12 animate-pulse" />
-              <span className="drop-shadow-lg relative z-10" style={{ fontSize: small ? '24px' : '36px' }}>{card.img}</span>
+              <span className="drop-shadow-lg relative z-10" style={{ fontSize: small ? 'clamp(16px, 4vh, 24px)' : 'clamp(24px, 5vh, 40px)' }}>{card.img}</span>
            </div>
            
            {/* Effect Box */}
-           <div className="bg-[#e4d4b3] border-[1.5px] border-orange-200/50 p-1 flex flex-col" style={{height: small ? '35%' : '40%'}}>
-              <p className="font-serif font-black text-black border-b border-black/10 pb-px mb-px" style={{ fontSize: small ? '7px' : '9px', lineHeight: '1.1' }}>
+           <div className="bg-[#e4d4b3] border-[1.5px] border-orange-200/50 p-[2px] flex flex-col" style={{height: small ? '35%' : '40%'}}>
+              <p className="font-serif font-black text-black border-b border-black/10 pb-px mb-px truncate" style={{ fontSize: small ? 'clamp(5px, 1vh, 8px)' : 'clamp(6px, 1.2vh, 10px)', lineHeight: '1.1' }}>
                  [{card.race} / Effect]
               </p>
               {!small && (
-                 <p className="font-serif italic text-black overflow-hidden flex-grow opacity-90" style={{ fontSize: '8px', lineHeight: '1.1' }}>
+                 <p className="font-serif italic text-black overflow-hidden flex-grow opacity-90" style={{ fontSize: 'clamp(6px, 1.1vh, 9px)', lineHeight: '1.1' }}>
                     {card.desc}
                  </p>
               )}
               <div className="text-right border-t border-black/30 pt-px mt-auto flex justify-end gap-1">
-                 <span className="font-black text-black" style={{ fontSize: small ? '7px' : '9px' }}>ATK/<span className="font-mono">{card.atk}</span></span>
-                 <span className="font-black text-black" style={{ fontSize: small ? '7px' : '9px' }}>DEF/<span className="font-mono">{card.hp}</span></span>
+                 <span className="font-black text-black leading-none" style={{ fontSize: small ? 'clamp(5px, 1vh, 8px)' : 'clamp(6px, 1.2vh, 10px)' }}>ATK/<span className="font-mono">{card.atk}</span></span>
+                 <span className="font-black text-black leading-none" style={{ fontSize: small ? 'clamp(5px, 1vh, 8px)' : 'clamp(6px, 1.2vh, 10px)' }}>DEF/<span className="font-mono">{card.hp}</span></span>
               </div>
            </div>
         </div>
@@ -329,10 +329,15 @@ export default function VelvetDuel({ onBack }) {
     return (
       <div 
         onClick={onClick}
-        className={`w-20 h-28 md:w-24 md:h-36 border-2 rounded-sm flex items-center justify-center transition-colors
+        className={`border-2 rounded-sm flex items-center justify-center transition-colors
           ${card ? 'border-transparent' : 'border-blue-500/30 bg-blue-900/20'}
           ${!card && !isEnemy && gameState === 'player_turn' && selectedCardIndex !== null ? 'hover:bg-blue-600/40 cursor-pointer border-dashed border-yellow-400' : ''}
         `}
+        style={{
+           aspectRatio: '2.2/3.2',
+           height: 'max(14vh, 100px)',
+           maxHeight: '140px'
+        }}
       >
          {card && <Card card={card} small />}
       </div>
@@ -340,7 +345,7 @@ export default function VelvetDuel({ onBack }) {
   };
 
   return (
-    <div className="w-full min-h-[90vh] bg-[#000a20] bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-[#001b4a] to-[#000412] flex flex-col select-none text-white font-sans border-x-4 border-blue-600/30 relative overflow-hidden">
+    <div className="w-full h-screen md:h-[90vh] bg-[#000a20] bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-[#001b4a] to-[#000412] flex flex-col select-none text-white font-sans border-x-4 border-blue-600/30 relative overflow-hidden">
       
       <div className="absolute inset-0 z-0 opacity-10 pointer-events-none flex items-center justify-center">
          <div className="w-[150vw] h-[15px] bg-yellow-600 transform rotate-45 absolute" />
@@ -467,7 +472,7 @@ export default function VelvetDuel({ onBack }) {
               </div>
 
               {/* Hand - Fixed for Mobile Responsiveness using negative space */}
-              <div className="flex justify-center -space-x-12 md:-space-x-8 mt-2 h-40 md:h-52 items-end overflow-visible z-20">
+              <div className="flex justify-center -space-x-12 md:-space-x-8 mt-2 items-end overflow-visible z-20" style={{ height: 'max(20vh, 130px)' }}>
                  <AnimatePresence>
                     {playerHand.map((card, idx) => (
                        <motion.div
