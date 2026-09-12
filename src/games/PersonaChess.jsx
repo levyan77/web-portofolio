@@ -227,7 +227,10 @@ export default function PersonaChess({ onBack }) {
              }}
            >
               {/* Aspect Square Grid that scales with viewport vmin */}
-              <div className="grid grid-cols-8 grid-rows-8 w-[70vmin] max-w-[450px] aspect-square">
+              <div 
+                 className="grid grid-cols-8 grid-rows-8 w-[70vmin] max-w-[450px] aspect-square"
+                 style={{ transformStyle: 'preserve-3d' }}
+              >
                  {board.map((row, rowIndex) => (
                     row.map((piece, colIndex) => {
                        const isLightSquare = (rowIndex + colIndex) % 2 === 0;
@@ -249,11 +252,25 @@ export default function PersonaChess({ onBack }) {
                           bgColor = isLightSquare ? 'bg-[#ff8888]' : 'bg-[#e50000]';
                        }
 
+                       // Volumetric 3D Shadow for pieces
+                       const get3DShadow = (isWhite) => {
+                          const base = isWhite ? '#999' : '#330000';
+                          let shadow = '';
+                          for(let i=1; i<=12; i++) {
+                             shadow += `0px ${i}px 0px ${base}, `;
+                          }
+                          shadow += `0px 15px 10px rgba(0,0,0,0.8)`;
+                          return shadow;
+                       };
+
                        return (
                           <div 
                             key={squareId}
-                            onPointerDown={() => handleSquareClick(squareId)}
-                            className={`relative flex items-center justify-center cursor-pointer ${bgColor} transition-colors border-[1px] border-black/20 hover:bg-white`}
+                            onPointerDown={(e) => {
+                               e.stopPropagation();
+                               handleSquareClick(squareId);
+                            }}
+                            className={`relative flex items-center justify-center cursor-pointer ${bgColor} transition-colors border-[1px] border-black/20 hover:bg-white pointer-events-auto`}
                             style={{ transformStyle: 'preserve-3d', zIndex }}
                           >
                              {/* Valid Move Indicator (Capture) */}
@@ -270,10 +287,11 @@ export default function PersonaChess({ onBack }) {
                              {piece && (
                                 <motion.div 
                                   initial={{ scale: 0.8, opacity: 0 }}
-                                  animate={{ scale: 1, opacity: 1, rotateZ: 15, rotateX: -45 }}
-                                  className={`text-[8vmin] md:text-5xl pointer-events-none ${piece.color === 'w' ? 'text-white' : 'text-black'} drop-shadow-[-3px_6px_1px_rgba(0,0,0,0.6)] z-20`}
+                                  animate={{ scale: 1, opacity: 1, rotateZ: 15, rotateX: -45, y: -10 }}
+                                  className={`text-[8vmin] md:text-5xl pointer-events-none ${piece.color === 'w' ? 'text-white' : 'text-black'} z-20`}
                                   style={{
-                                     transformOrigin: 'bottom center'
+                                     transformOrigin: 'bottom center',
+                                     textShadow: get3DShadow(piece.color === 'w')
                                   }}
                                 >
                                    {PIECE_SYMBOLS[piece.type]}
