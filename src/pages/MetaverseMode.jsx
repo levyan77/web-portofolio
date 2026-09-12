@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import AllOutAttack from '../games/AllOutAttack';
 import PhantomRunner from '../games/PhantomRunner';
+import PhantomRacing from '../games/PhantomRacing';
 
 export default function MetaverseMode() {
   const [activeGame, setActiveGame] = useState(null); // 'all-out', 'runner', etc.
@@ -22,15 +23,16 @@ export default function MetaverseMode() {
       component: <PhantomRunner onBack={() => setActiveGame(null)} />
     },
     {
-      id: 'tetris',
-      title: 'STEAL THE BLOCKS',
-      subtitle: 'TETRIS PUZZLE',
-      status: 'COMING SOON'
-    },
-    {
       id: 'racing',
       title: 'MEMENTOS HIGHWAY',
       subtitle: 'RACING SIM',
+      status: 'AVAILABLE',
+      component: <PhantomRacing onBack={() => setActiveGame(null)} />
+    },
+    {
+      id: 'tetris',
+      title: 'STEAL THE BLOCKS',
+      subtitle: 'TETRIS PUZZLE',
       status: 'COMING SOON'
     },
     {
