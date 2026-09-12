@@ -2,9 +2,9 @@ import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 
 const TOTAL_DAYS = 10;
-const TRACK_LENGTH = 1000;
+const TRACK_LENGTH = 3000; // Longer track for better simulation
 
-export default function AllOutAttack({ onBack }) { // File is still named AllOutAttack.jsx but component represents Cognitive Derby
+export default function AllOutAttack({ onBack }) { 
   const [gameState, setGameState] = useState('intro'); // intro, training, racing, result
   const [day, setDay] = useState(1);
   const [hp, setHp] = useState(100);
@@ -15,6 +15,9 @@ export default function AllOutAttack({ onBack }) { // File is still named AllOut
   const [runners, setRunners] = useState([]);
   const [raceFinished, setRaceFinished] = useState(false);
   const [playerPlacement, setPlayerPlacement] = useState(0);
+  const [commentary, setCommentary] = useState("AND THEY'RE OFF! The Palace Sprint begins!");
+  const [showCutIn, setShowCutIn] = useState(false);
+
   const raceRef = useRef(null);
 
   const addLog = (msg) => {
@@ -23,7 +26,6 @@ export default function AllOutAttack({ onBack }) { // File is still named AllOut
 
   const doTraining = (type) => {
     if (gameState !== 'training') return;
-
     if (type === 'rest') {
        const heal = 50;
        setHp(prev => Math.min(100, prev + heal));
@@ -31,24 +33,18 @@ export default function AllOutAttack({ onBack }) { // File is still named AllOut
        advanceDay();
        return;
     }
-
-    // Calculate failure rate
-    // If HP is 100, rate = 0%. If HP is 30, rate = 70%.
     const failureRate = Math.max(0, 100 - hp);
     const roll = Math.random() * 100;
 
     if (roll < failureRate) {
-       // Failed!
        setHp(prev => Math.max(0, prev - 10));
        addLog(`Training FAILED! (Fatigue). Lost 10 HP.`);
     } else {
-       // Success!
        const gain = 15;
        setStats(prev => ({ ...prev, [type]: prev[type] + gain }));
        setHp(prev => Math.max(0, prev - 25));
        addLog(`Success! +${gain} ${type.toUpperCase()}. Lost 25 HP.`);
     }
-
     advanceDay();
   };
 
@@ -62,12 +58,13 @@ export default function AllOutAttack({ onBack }) { // File is still named AllOut
 
   const startRace = () => {
      setGameState('racing');
-     // Initialize runners
+     setShowCutIn(false);
+     setCommentary("AND THEY'RE OFF! The Palace Sprint begins!");
      setRunners([
-        { id: 'player', name: 'Joker (You)', stats: { ...stats }, staminaLeft: stats.stamina * 10, distance: 0, finished: false, color: '#e50000' },
-        { id: 'shadow_a', name: 'Shadow Racer (Speed)', stats: { speed: 45, stamina: 20, power: 20 }, staminaLeft: 20 * 10, distance: 0, finished: false, color: '#444' },
-        { id: 'shadow_b', name: 'Shadow Bruiser (Stamina)', stats: { speed: 25, stamina: 60, power: 25 }, staminaLeft: 60 * 10, distance: 0, finished: false, color: '#666' },
-        { id: 'shadow_c', name: 'Shadow Elite (Balanced)', stats: { speed: 35, stamina: 35, power: 35 }, staminaLeft: 35 * 10, distance: 0, finished: false, color: '#222' }
+        { id: 'player', name: 'Joker (You)', stats: { ...stats }, staminaLeft: stats.stamina * 25, distance: 0, finished: false, isSpurting: false, color: '#e50000', symbol: 'J' },
+        { id: 'shadow_a', name: 'Speed Runner', stats: { speed: 45, stamina: 25, power: 25 }, staminaLeft: 25 * 25, distance: 0, finished: false, isSpurting: false, color: '#444', symbol: 'A' },
+        { id: 'shadow_b', name: 'Bruiser', stats: { speed: 30, stamina: 70, power: 25 }, staminaLeft: 70 * 25, distance: 0, finished: false, isSpurting: false, color: '#666', symbol: 'B' },
+        { id: 'shadow_c', name: 'Elite', stats: { speed: 40, stamina: 40, power: 40 }, staminaLeft: 40 * 25, distance: 0, finished: false, isSpurting: false, color: '#222', symbol: 'C' }
      ]);
      setRaceFinished(false);
   };
@@ -77,37 +74,64 @@ export default function AllOutAttack({ onBack }) { // File is still named AllOut
         raceRef.current = requestAnimationFrame(raceLoop);
      }
      return () => cancelAnimationFrame(raceRef.current);
-  }, [gameState, raceFinished, runners]);
+  }, [gameState, raceFinished]);
 
   const raceLoop = () => {
      setRunners(prevRunners => {
         let allFinished = true;
+        let pCutInTriggered = false;
+
         const newRunners = prevRunners.map(r => {
-           if (r.distance >= TRACK_LENGTH) {
-              return { ...r, finished: true };
-           }
+           if (r.distance >= TRACK_LENGTH) return { ...r, finished: true };
            allFinished = false;
 
-           // Deplete stamina based on speed and power
-           // Power gives base speed bonus. Speed gives max speed.
            let currentSpeed = r.stats.speed + (r.stats.power * 0.2);
+           let spurt = r.isSpurting;
            
-           if (r.staminaLeft > 0) {
-              // Sprinting
-              r.staminaLeft -= (currentSpeed * 0.05);
+           // LAST SPURT mechanic (Last 30% of track)
+           if (r.distance > TRACK_LENGTH * 0.7 && !spurt && r.staminaLeft > 100) {
+              spurt = true;
+              if (r.id === 'player') pCutInTriggered = true;
+           }
+
+           if (spurt) {
+              // Power heavily boosts speed during spurt, drains stamina faster
+              currentSpeed += r.stats.power * 0.5;
+              r.staminaLeft -= (currentSpeed * 0.08);
            } else {
-              // Exhausted! Huge speed penalty
-              currentSpeed *= 0.3;
+              if (r.staminaLeft > 0) {
+                 r.staminaLeft -= (currentSpeed * 0.03);
+              } else {
+                 currentSpeed *= 0.3; // Exhausted
+              }
            }
 
            const newDist = Math.min(TRACK_LENGTH, r.distance + currentSpeed * 0.1);
-           return { ...r, distance: newDist };
+           return { ...r, distance: newDist, isSpurting: spurt };
         });
 
-        if (allFinished) {
-           // Sort by who reached finish first? 
-           // Actually, since they all might hit TRACK_LENGTH in the same frame, we should sort by actual overflow distance, but Math.min caps it.
-           // Better to track placement organically. 
+        // Handle Cut-in
+        if (pCutInTriggered && !showCutIn) {
+           setShowCutIn(true);
+           setTimeout(() => setShowCutIn(false), 2000);
+           setCommentary("LAST SPURT! Joker unleashes his remaining power!");
+        } else {
+           // Dynamic Commentary
+           const sorted = [...newRunners].sort((a, b) => b.distance - a.distance);
+           const leader = sorted[0];
+           const percent = leader.distance / TRACK_LENGTH;
+           
+           if (!showCutIn) { // Don't override cut-in text
+              if (percent > 0.9) {
+                 setCommentary(`They are at the finish line! Can ${leader.name} hold on?!`);
+              } else if (percent > 0.7) {
+                 setCommentary(`Final stretch! ${leader.name} is leading the pack!`);
+              } else if (percent > 0.4) {
+                 const ex = newRunners.find(r => r.staminaLeft <= 0 && !r.finished);
+                 if (ex) setCommentary(`${ex.name} is out of breath!`);
+                 else setCommentary(`${leader.name} is holding the lead!`);
+              }
+           }
         }
 
         return newRunners;
@@ -121,13 +145,13 @@ export default function AllOutAttack({ onBack }) { // File is still named AllOut
      if (gameState === 'racing') {
         const finishedRunners = runners.filter(r => r.distance >= TRACK_LENGTH);
         if (finishedRunners.length === runners.length) {
-           setRaceFinished(true);
-           setGameState('result');
+           setTimeout(() => {
+             setRaceFinished(true);
+             setGameState('result');
+           }, 1000); // Wait 1 sec before showing result
         } else if (finishedRunners.length > 0) {
-           // Find player placement
            const pIndex = finishedRunners.findIndex(r => r.id === 'player');
            if (pIndex !== -1 && playerPlacement === 0) {
-              // Player just finished! Their placement is the current number of finished runners
               setPlayerPlacement(finishedRunners.length);
            }
         }
@@ -143,27 +167,37 @@ export default function AllOutAttack({ onBack }) { // File is still named AllOut
      setGameState('training');
   };
 
+  const leaderDist = runners.length > 0 ? Math.max(...runners.map(r => r.distance)) : 0;
+  const cameraDistance = leaderDist;
+
+  // Placement helper
+  const getPlacement = (runner) => {
+     const sorted = [...runners].sort((a,b) => b.distance - a.distance);
+     const idx = sorted.findIndex(r => r.id === runner.id);
+     return idx + 1;
+  };
+
   return (
-    <div className="w-full flex flex-col items-center select-none">
-      <div className="w-full flex justify-between items-start max-w-4xl mx-auto mb-4 px-4">
+    <div className="w-full flex flex-col items-center select-none overflow-hidden touch-none relative pb-10">
+      <div className="w-full flex justify-between items-start max-w-4xl mx-auto mb-4 px-4 pt-4">
         <button 
           onClick={onBack}
-          className="bg-white text-black px-4 py-1 font-black italic border-2 border-black transform -skew-x-12 shadow-[4px_4px_0_black] hover:bg-[#e50000] hover:text-white transition-colors"
+          className="bg-white text-black px-4 py-1 font-black italic border-2 border-black transform -skew-x-12 shadow-[4px_4px_0_black] hover:bg-[#e50000] hover:text-white transition-colors relative z-20"
         >
           ◀ RETREAT
         </button>
       </div>
 
-      <div className="w-[95%] max-w-4xl bg-black border-4 border-white p-4 shadow-[10px_10px_0_#e50000] relative z-10 overflow-hidden">
-        <div className="absolute top-2 left-2 bg-white text-black font-black text-xs md:text-sm px-2 py-1 border-2 border-black z-20">
+      <div className="w-[95%] max-w-4xl bg-black border-4 border-white p-2 md:p-4 shadow-[10px_10px_0_#e50000] relative z-10 overflow-hidden">
+        <div className="absolute top-2 left-2 bg-white text-black font-black text-[10px] md:text-sm px-2 py-1 border-2 border-black z-20 shadow-md">
           COGNITIVE DERBY
         </div>
 
         {gameState === 'intro' && (
            <div className="flex flex-col items-center text-center mt-12 mb-8 px-4 text-white">
               <h1 className="text-4xl md:text-6xl font-black italic text-[#e50000] transform -skew-x-6 drop-shadow-[2px_2px_0_white]">THIEF TRAINING SIM</h1>
-              <p className="mt-4 text-lg">Train your Phantom Thief for 10 days.</p>
-              <p className="mb-8 text-gray-400">Balance your Speed, Stamina, and Power to win the Palace Sprint!</p>
+              <p className="mt-4 text-sm md:text-lg">Train your Phantom Thief for 10 days.</p>
+              <p className="mb-8 text-xs md:text-base text-gray-400">Balance your Speed, Stamina, and Power to win the Palace Sprint!</p>
               <button 
                 onClick={resetGame}
                 className="bg-white text-black text-2xl md:text-3xl font-black italic px-10 py-4 transform -skew-x-12 hover:bg-[#e50000] hover:text-white transition-colors border-4 border-black shadow-[5px_5px_0_#e50000]"
@@ -175,7 +209,6 @@ export default function AllOutAttack({ onBack }) { // File is still named AllOut
 
         {gameState === 'training' && (
            <div className="flex flex-col md:flex-row w-full mt-10 text-white gap-4">
-              {/* Left Column: Stats */}
               <div className="flex-1 border-2 border-white p-4">
                  <div className="flex justify-between items-end border-b-2 border-[#e50000] mb-4 pb-2">
                     <span className="font-black text-2xl italic text-[#e50000]">DAY {day} / {TOTAL_DAYS}</span>
@@ -195,7 +228,6 @@ export default function AllOutAttack({ onBack }) { // File is still named AllOut
                     <div className="flex justify-between"><span>POWER:</span> <span className="text-red-400">{stats.power}</span></div>
                  </div>
 
-                 {/* Logs */}
                  <div className="mt-6 border-t border-gray-600 pt-2 text-xs md:text-sm font-mono text-gray-400 h-24 overflow-hidden">
                     {log.map((l, i) => (
                        <p key={i} className={i === 0 ? "text-white font-bold" : ""}>{l}</p>
@@ -203,7 +235,6 @@ export default function AllOutAttack({ onBack }) { // File is still named AllOut
                  </div>
               </div>
 
-              {/* Right Column: Actions */}
               <div className="flex-1 grid grid-cols-1 gap-2">
                  <button onClick={() => doTraining('speed')} className="bg-blue-900 border-2 border-blue-400 p-4 text-left hover:bg-blue-700 group transition-colors">
                     <p className="font-black italic text-xl group-hover:text-white text-blue-200">TREADMILL (Speed)</p>
@@ -226,44 +257,115 @@ export default function AllOutAttack({ onBack }) { // File is still named AllOut
         )}
 
         {(gameState === 'racing' || gameState === 'result') && (
-           <div className="mt-12 mb-4 w-full px-2 text-white">
-              <h2 className="text-3xl font-black italic text-center mb-6 text-[#e50000]">THE PALACE SPRINT</h2>
+           <div className="mt-12 mb-4 w-full text-white relative">
+              <h2 className="text-3xl font-black italic text-center mb-4 text-[#e50000]">THE PALACE SPRINT</h2>
               
-              <div className="w-full bg-[#111] border-4 border-[#333] relative py-4 flex flex-col gap-4 overflow-hidden">
-                 {/* Finish Line */}
-                 <div className="absolute right-0 top-0 w-8 h-full bg-[repeating-linear-gradient(45deg,white,white_10px,black_10px,black_20px)] border-l-4 border-[#e50000] z-0 opacity-50"></div>
+              {/* SIDE SCROLLING RACE TRACK */}
+              <div className="w-full h-64 md:h-80 bg-gray-900 border-4 border-[#333] relative overflow-hidden shadow-inner flex flex-col justify-end">
                  
-                 {runners.map((r, i) => (
-                    <div key={r.id} className="w-full relative h-12 flex items-center border-b border-gray-800 z-10">
-                       <div 
-                         className="absolute left-0 h-full flex items-center transition-all duration-75 ease-linear"
-                         style={{ width: `${(r.distance / TRACK_LENGTH) * 90}%` }} // Max width 90% so icon stays visible
-                       >
-                          <div 
-                            className="w-10 h-10 border-2 border-white flex items-center justify-center font-black absolute right-[-20px] shadow-lg"
-                            style={{ backgroundColor: r.color }}
-                          >
-                             {i + 1}
-                          </div>
-                       </div>
-                       
-                       {/* Overlay name and stamina */}
-                       <div className="ml-14 flex flex-col justify-center opacity-70">
-                          <span className="font-bold text-sm leading-none text-white drop-shadow-md">{r.name}</span>
-                          <span className="text-[10px] text-gray-400 mt-1 font-mono">
-                             STA: {Math.max(0, Math.floor(r.staminaLeft))}
-                          </span>
-                       </div>
+                 {/* Moving Grid Background */}
+                 <div 
+                   className="absolute inset-0 opacity-20 bg-[repeating-linear-gradient(90deg,transparent,transparent_40px,white_40px,white_42px)]"
+                   style={{ backgroundPositionX: `${-cameraDistance % 42}px` }}
+                 ></div>
 
-                       {r.staminaLeft <= 0 && r.distance < TRACK_LENGTH && (
-                          <span className="absolute right-12 text-[#e50000] font-black italic text-xs animate-pulse">EXHAUSTED!</span>
-                       )}
-                       {r.finished && (
-                          <span className="absolute right-12 text-green-400 font-black italic text-xs">FINISHED!</span>
-                       )}
-                    </div>
+                 {/* Lane lines */}
+                 {[0,1,2,3].map(i => (
+                    <div key={i} className="absolute w-full h-[1px] bg-white/10" style={{ bottom: `${20 + i*40}px` }}></div>
                  ))}
+
+                 {/* Finish Line (moves into view) */}
+                 <div 
+                   className="absolute top-0 h-full w-12 bg-[repeating-linear-gradient(45deg,white,white_10px,black_10px,black_20px)] border-l-4 border-red-500 z-0"
+                   style={{ left: `${70 + ((TRACK_LENGTH - cameraDistance) / 10)}%` }} // 10 units = 1% screen
+                 >
+                    <div className="absolute -left-16 top-2 text-[#e50000] font-black italic transform -rotate-90 origin-top-right text-3xl">FINISH</div>
+                 </div>
+                 
+                 {/* Runners */}
+                 {runners.map((r, i) => {
+                    // Leader stays at 70% of the screen width.
+                    // 1% of screen = 10 distance units
+                    const leftPercent = 70 - ((cameraDistance - r.distance) / 10);
+                    const placement = getPlacement(r);
+
+                    return (
+                       <div 
+                         key={r.id} 
+                         className="absolute flex items-end transition-none"
+                         style={{ 
+                            left: `${leftPercent}%`, 
+                            bottom: `${20 + i * 40}px`,
+                            zIndex: 10 + (4-placement) 
+                         }}
+                       >
+                          {/* Sprite / Avatar */}
+                          <motion.div 
+                             animate={{ y: [0, -8, 0] }}
+                             transition={{ repeat: Infinity, duration: r.staminaLeft > 0 ? 0.3 : 0.6, ease: 'linear' }} // Slower bounce if exhausted
+                             className={`relative w-12 h-12 md:w-16 md:h-16 border-2 border-white shadow-[2px_2px_0_black] flex flex-col items-center justify-center font-black ${r.staminaLeft <= 0 ? 'opacity-50 grayscale' : ''}`}
+                             style={{ backgroundColor: r.color }}
+                          >
+                             <span className="text-white text-xl md:text-3xl font-serif italic drop-shadow-md">{r.symbol}</span>
+                             <span className="absolute -bottom-5 text-[8px] md:text-[10px] text-white whitespace-nowrap bg-black px-1 border border-gray-700 font-mono">STA:{Math.max(0, Math.floor(r.staminaLeft))}</span>
+                          </motion.div>
+
+                          {/* Skill Cut-In / Fire effect */}
+                          {r.isSpurting && !r.finished && (
+                             <motion.div 
+                               initial={{ opacity: 0, scale: 0 }}
+                               animate={{ opacity: [0, 1, 0], scale: [1, 1.5, 1] }}
+                               transition={{ repeat: Infinity, duration: 0.5 }}
+                               className="absolute -right-4 md:-right-6 text-2xl md:text-4xl filter drop-shadow-[0_0_5px_red]"
+                             >
+                               🔥
+                             </motion.div>
+                          )}
+
+                          {/* Placement Marker */}
+                          <div className={`absolute -top-4 -left-2 w-6 h-6 flex items-center justify-center text-xs font-black border-2 border-black rounded-full shadow-sm
+                             ${placement === 1 ? 'bg-yellow-400 text-black' : placement === 2 ? 'bg-gray-300 text-black' : placement === 3 ? 'bg-orange-400 text-black' : 'bg-black text-white'}`}
+                          >
+                             {placement}
+                          </div>
+
+                          {/* Sweat/Exhaustion marks */}
+                          {r.staminaLeft <= 0 && !r.finished && (
+                             <div className="absolute -top-6 right-0 text-blue-300 animate-bounce">💦</div>
+                          )}
+                       </div>
+                    );
+                 })}
               </div>
+
+              {/* LIVE COMMENTARY BOX */}
+              <div className="w-full bg-black border-4 border-white mt-4 p-2 md:p-4 shadow-[4px_4px_0_#e50000]">
+                 <div className="flex items-center gap-2">
+                    <div className="w-3 h-3 bg-red-500 rounded-full animate-pulse"></div>
+                    <span className="text-[#e50000] font-black italic text-sm tracking-widest">LIVE</span>
+                 </div>
+                 <p className="text-white font-bold font-mono text-sm md:text-lg mt-1 tracking-tight uppercase">
+                    {commentary}
+                 </p>
+              </div>
+
+              {/* SKILL CUT IN OVERLAY */}
+              <AnimatePresence>
+                 {showCutIn && (
+                    <motion.div 
+                      initial={{ x: -1000, skewX: -30, opacity: 0 }}
+                      animate={{ x: 0, skewX: -10, opacity: 1 }}
+                      exit={{ x: 1000, opacity: 0 }}
+                      transition={{ type: "spring", damping: 12 }}
+                      className="absolute top-1/4 left-0 w-full bg-[#e50000] border-y-4 border-white py-4 z-40 overflow-hidden shadow-2xl flex items-center justify-center"
+                    >
+                       <div className="w-full h-full absolute bg-[repeating-linear-gradient(45deg,transparent,transparent_10px,black_10px,black_20px)] opacity-20"></div>
+                       <h2 className="text-3xl md:text-6xl text-white font-black italic drop-shadow-[4px_4px_0_black] z-10 whitespace-nowrap tracking-tighter">
+                          LAST SPURT ACTIVATED!!
+                       </h2>
+                    </motion.div>
+                 )}
+              </AnimatePresence>
            </div>
         )}
       </div>
@@ -273,7 +375,7 @@ export default function AllOutAttack({ onBack }) { // File is still named AllOut
            <motion.div 
              initial={{ opacity: 0 }}
              animate={{ opacity: 1 }}
-             className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm"
+             className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm px-4"
            >
              <motion.div 
                initial={{ scale: 0.5, y: 100 }}
