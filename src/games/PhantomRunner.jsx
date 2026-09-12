@@ -151,9 +151,8 @@ export default function PhantomRunner({ onBack }) {
     const state = engine.current;
     state.frames++;
     
-    if (state.frames % 60 === 0 && state.speed < 40) {
-       state.speed += 0.2;
-    }
+    // Akselerasi pelan berbasis SCORE, bukan waktu
+    state.speed = Math.min(40, 8 + (state.score * 0.002));
 
     const spawnInterval = Math.max(30, Math.floor(1500 / state.speed));
     if (state.frames % spawnInterval === 0) {

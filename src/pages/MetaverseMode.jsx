@@ -21,9 +21,9 @@ export default function MetaverseMode() {
   const games = [
     {
       id: 'all-out',
-      title: 'ALL-OUT ATTACK',
-      subtitle: 'COMBAT SIMULATOR',
-      desc: 'Button mashing frenzy.',
+      title: 'COGNITIVE DERBY',
+      subtitle: 'THIEF TRAINING SIM',
+      desc: 'Train your stats and win the race.',
       color: 'bg-black',
       status: 'AVAILABLE',
       component: <AllOutAttack onBack={() => setActiveGame(null)} />
