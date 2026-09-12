@@ -25,7 +25,7 @@ const createStage = () => Array.from(Array(STAGE_HEIGHT), () => new Array(STAGE_
 
 // --- COMPONENT ---
 export default function PhantomTetris({ onBack }) {
-  const [gameState, setGameState] = useState('start'); // 'start', 'playing', 'gameover'
+  const [gameState, setGameState] = useState('start'); // 'start', 'playing', 'paused', 'gameover'
   const [dropTime, setDropTime] = useState(null);
   
   const [player, setPlayer] = useState({
@@ -41,6 +41,14 @@ export default function PhantomTetris({ onBack }) {
   const [level, setLevel] = useState(1);
   const [linesClearedAction, setLinesClearedAction] = useState(false);
 
+  const togglePause = useCallback(() => {
+    setGameState(prev => {
+      if (prev === 'playing') return 'paused';
+      if (prev === 'paused') return 'playing';
+      return prev;
+    });
+  }, []);
+
   // --- LOGIC ---
   const checkCollision = (player, stage, { x: moveX, y: moveY }) => {
     for (let y = 0; y < player.tetromino.length; y += 1) {
@@ -49,7 +57,8 @@ export default function PhantomTetris({ onBack }) {
           if (
             !stage[y + player.pos.y + moveY] || 
             !stage[y + player.pos.y + moveY][x + player.pos.x + moveX] || 
-            stage[y + player.pos.y + moveY][x + player.pos.x + moveX][1] !== 'clear'
+            (stage[y + player.pos.y + moveY][x + player.pos.x + moveX][1] !== 'clear' && 
+             stage[y + player.pos.y + moveY][x + player.pos.x + moveX][1] !== 'ghost')
           ) {
             return true;
           }
@@ -62,7 +71,6 @@ export default function PhantomTetris({ onBack }) {
   const updatePlayerPos = ({ x, y, collided }) => {
     setPlayer(prev => ({
       ...prev,
-      // Fix: Don't use += inside the state updater!
       pos: { x: (prev.pos.x + x), y: (prev.pos.y + y) },
       collided,
     }));
@@ -105,9 +113,26 @@ export default function PhantomTetris({ onBack }) {
     setRows(0);
     const updateStage = prevStage => {
       const newStage = prevStage.map(row =>
-        row.map(cell => (cell[1] === 'clear' ? [0, 'clear'] : cell))
+        row.map(cell => (cell[1] === 'clear' || cell[1] === 'ghost' ? [0, 'clear'] : cell))
       );
 
+      // Calculate and draw Ghost Piece
+      if (player.tetromino !== TETROMINOES[0].shape) {
+         let ghostY = player.pos.y;
+         while (!checkCollision(player, prevStage, { x: 0, y: (ghostY - player.pos.y) + 1 })) {
+            ghostY += 1;
+         }
+
+         player.tetromino.forEach((row, y) => {
+           row.forEach((value, x) => {
+             if (value !== 0) {
+               newStage[y + ghostY][x + player.pos.x] = [value, 'ghost'];
+             }
+           });
+         });
+      }
+
+      // Draw real player Piece
       player.tetromino.forEach((row, y) => {
         row.forEach((value, x) => {
           if (value !== 0) {
@@ -196,6 +221,11 @@ export default function PhantomTetris({ onBack }) {
   };
 
   const move = useCallback(({ keyCode }) => {
+    if (keyCode === 80 || keyCode === 27) { // P or Esc
+       togglePause();
+       return;
+    }
+
     if (gameState === 'playing') {
       if (keyCode === 37) movePlayer(-1);
       else if (keyCode === 39) movePlayer(1);
@@ -203,7 +233,7 @@ export default function PhantomTetris({ onBack }) {
       else if (keyCode === 38) playerRotate(stage, 1);
       else if (keyCode === 32) hardDrop();
     }
-  }, [gameState, playerRotate, movePlayer, dropPlayer, hardDrop, stage]);
+  }, [gameState, playerRotate, movePlayer, dropPlayer, hardDrop, stage, togglePause]);
 
   useEffect(() => {
     if (dropTime !== null && gameState === 'playing') {
@@ -271,7 +301,7 @@ export default function PhantomTetris({ onBack }) {
               </div>
            )}
            
-           {/* Tetris Board FIX: Using aspect-[10/20] and constraining height so it perfectly fits screens without overflowing! */}
+           {/* Tetris Board */}
            <div className="relative h-[55vh] md:h-[65vh] max-h-[600px] aspect-[10/20] bg-[#111] p-1 border-2 md:border-4 border-white shadow-[8px_8px_0_#e50000]">
              <div 
                className="w-full h-full bg-[#222] grid" 
@@ -284,8 +314,8 @@ export default function PhantomTetris({ onBack }) {
                  <div 
                    key={x} 
                    style={{
-                     background: cell[0] === 0 ? 'rgba(0,0,0,0.8)' : TETROMINOES[cell[0]].color,
-                     border: cell[0] === 0 ? '1px solid rgba(255,255,255,0.05)' : `2px solid ${TETROMINOES[cell[0]].border}`,
+                     background: cell[1] === 'ghost' ? 'rgba(255,255,255,0.15)' : cell[0] === 0 ? 'rgba(0,0,0,0.8)' : TETROMINOES[cell[0]].color,
+                     border: cell[1] === 'ghost' ? `2px dashed ${TETROMINOES[cell[0]].border}` : cell[0] === 0 ? '1px solid rgba(255,255,255,0.05)' : `2px solid ${TETROMINOES[cell[0]].border}`,
                      borderRadius: cell[0] === 0 ? '0' : '2px',
                    }}
                  />
@@ -301,6 +331,19 @@ export default function PhantomTetris({ onBack }) {
                      className="bg-[#e50000] text-white font-black text-xl px-6 py-2 transform hover:bg-white hover:text-black transition-colors"
                    >
                      START
+                   </button>
+                </div>
+             )}
+
+             {/* Pause Overlay */}
+             {gameState === 'paused' && (
+                <div className="absolute inset-0 z-40 bg-black/80 flex flex-col items-center justify-center border-4 border-white m-1">
+                   <p className="text-white font-black text-2xl md:text-3xl mb-6 tracking-widest text-center">PAUSED</p>
+                   <button 
+                     onClick={togglePause} 
+                     className="bg-white text-black font-black text-xl px-8 py-2 transform hover:bg-[#e50000] hover:text-white transition-colors"
+                   >
+                     RESUME
                    </button>
                 </div>
              )}
@@ -330,6 +373,15 @@ export default function PhantomTetris({ onBack }) {
                  <p className="text-white font-black text-lg md:text-xl">{level}</p>
               </div>
               
+              {(gameState === 'playing' || gameState === 'paused') && (
+                 <button 
+                   onClick={togglePause} 
+                   className="hidden md:block mt-2 bg-gray-800 text-white font-bold py-2 border-2 border-white hover:bg-white hover:text-black transition-colors"
+                 >
+                    {gameState === 'paused' ? 'RESUME' : 'PAUSE (P)'}
+                 </button>
+              )}
+
               {gameState === 'playing' && (
                  <div className="mt-auto hidden md:flex flex-col gap-2 text-white text-xs font-bold border-t-2 border-gray-600 pt-2">
                     <p>⬅️ ➡️ Move</p>
@@ -342,43 +394,47 @@ export default function PhantomTetris({ onBack }) {
         </div>
         
         {/* Mobile Controls (Only visible on small screens) */}
-        {gameState === 'playing' && (
-           <div className="md:hidden flex flex-col items-center gap-4 mt-8 w-full max-w-xs">
-              <button 
-                 onClick={() => playerRotate(stage, 1)}
-                 className="w-16 h-16 rounded-full bg-white/20 border-2 border-white text-white font-black active:bg-white active:text-black flex items-center justify-center"
-              >
-                 ↻
-              </button>
-              
-              <div className="flex justify-between w-full">
-                 <button 
-                    onClick={() => movePlayer(-1)}
-                    className="w-16 h-16 rounded-full bg-white/20 border-2 border-white text-white font-black active:bg-white active:text-black flex items-center justify-center"
-                 >
-                    ◀
+        {(gameState === 'playing' || gameState === 'paused') && (
+           <div className="md:hidden flex flex-col items-center gap-4 mt-6 w-full max-w-xs">
+              <div className="flex justify-between w-full px-2 mb-2">
+                 <button onClick={togglePause} className="bg-white/20 text-white px-6 py-2 font-black border-2 border-white rounded shadow-lg active:bg-white active:text-black">
+                    {gameState === 'paused' ? 'RESUME' : 'PAUSE'}
                  </button>
-                 <div className="flex gap-2">
-                    <button 
-                       onClick={() => { dropPlayer(); drop(); }}
-                       className="w-16 h-16 rounded-full bg-white/20 border-2 border-white text-white font-black active:bg-white active:text-black flex items-center justify-center"
-                    >
-                       ▼
-                    </button>
-                    <button 
-                       onClick={hardDrop}
-                       className="w-16 h-16 rounded-full bg-[#e50000] border-2 border-white text-white font-black active:bg-white active:text-[#e50000] flex items-center justify-center"
-                    >
-                       ⏬
-                    </button>
-                 </div>
-                 <button 
-                    onClick={() => movePlayer(1)}
-                    className="w-16 h-16 rounded-full bg-white/20 border-2 border-white text-white font-black active:bg-white active:text-black flex items-center justify-center"
-                 >
-                    ▶
+                 <button onClick={hardDrop} className="bg-[#e50000] text-white px-6 py-2 font-black border-2 border-white rounded shadow-lg active:bg-white active:text-[#e50000]">
+                    HARD DROP
                  </button>
               </div>
+
+              {gameState === 'playing' && (
+                 <div className="flex justify-between w-full">
+                    <button 
+                       onClick={() => movePlayer(-1)}
+                       className="w-16 h-16 rounded-full bg-white/20 border-2 border-white text-white font-black active:bg-white active:text-black flex items-center justify-center shadow-lg"
+                    >
+                       ◀
+                    </button>
+                    <div className="flex gap-4">
+                       <button 
+                          onClick={() => { dropPlayer(); drop(); }}
+                          className="w-16 h-16 rounded-full bg-white/20 border-2 border-white text-white font-black active:bg-white active:text-black flex items-center justify-center shadow-lg"
+                       >
+                          ▼
+                       </button>
+                       <button 
+                          onClick={() => playerRotate(stage, 1)}
+                          className="w-16 h-16 rounded-full bg-white/20 border-2 border-white text-white font-black active:bg-white active:text-black flex items-center justify-center shadow-lg"
+                       >
+                          ↻
+                       </button>
+                    </div>
+                    <button 
+                       onClick={() => movePlayer(1)}
+                       className="w-16 h-16 rounded-full bg-white/20 border-2 border-white text-white font-black active:bg-white active:text-black flex items-center justify-center shadow-lg"
+                    >
+                       ▶
+                    </button>
+                 </div>
+              )}
            </div>
         )}
 
