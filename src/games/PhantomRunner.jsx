@@ -12,10 +12,15 @@ const LANE_WIDTH = 120;
 const GRAVITY = 1.2;
 const JUMP_FORCE = -17;
 
-function project(x, y, z) {
+function project(x, y, z, curveAmt = 0) {
   if (z <= 0) return null;
   const scale = FOV / z;
-  const sx = (CANVAS_WIDTH / 2) + (x * scale);
+  
+  // Apply quadratic curve based on Z distance
+  const zNorm = z / 1000;
+  const curveOffsetX = curveAmt * zNorm * zNorm;
+
+  const sx = (CANVAS_WIDTH / 2) + ((x + curveOffsetX) * scale);
   const sy = HORIZON_Y - ((y - CAM_Y) * scale);
   return { sx, sy, scale };
 }
@@ -24,6 +29,7 @@ export default function PhantomRunner({ onBack }) {
   const canvasRef = useRef(null);
   const [gameState, setGameState] = useState('start'); // start, playing, gameover
   const [finalScore, setFinalScore] = useState(0);
+  const [isPaused, setIsPaused] = useState(false);
 
   // Input states
   const touchStartRef = useRef({ x: 0, y: 0 });
@@ -63,28 +69,33 @@ export default function PhantomRunner({ onBack }) {
       objects: [],
       particles: []
     };
+    setIsPaused(false);
   }, []);
 
   const moveLeft = useCallback(() => {
+    if (isPaused) return;
     const p = engine.current.player;
     if (p.lane > -1) p.lane -= 1;
-  }, []);
+  }, [isPaused]);
 
   const moveRight = useCallback(() => {
+    if (isPaused) return;
     const p = engine.current.player;
     if (p.lane < 1) p.lane += 1;
-  }, []);
+  }, [isPaused]);
 
   const jump = useCallback(() => {
+    if (isPaused) return;
     const p = engine.current.player;
     if (p.grounded) {
       p.vy = JUMP_FORCE;
       p.grounded = false;
       p.rollFrames = 0;
     }
-  }, []);
+  }, [isPaused]);
 
   const roll = useCallback(() => {
+    if (isPaused) return;
     const p = engine.current.player;
     if (p.grounded) {
        p.rollFrames = 40;
@@ -92,7 +103,13 @@ export default function PhantomRunner({ onBack }) {
        p.vy = 20; 
        p.rollFrames = 40;
     }
-  }, []);
+  }, [isPaused]);
+
+  const togglePause = useCallback(() => {
+    if (gameState === 'playing') {
+       setIsPaused(p => !p);
+    }
+  }, [gameState]);
 
   const spawnParticles = (x, y, z, color, count) => {
     for(let i=0; i<count; i++) {
@@ -110,7 +127,7 @@ export default function PhantomRunner({ onBack }) {
   const spawnPattern = () => {
     const state = engine.current;
     const r = Math.random();
-    const zSpawn = 2500;
+    const zSpawn = 3500; // Spawn further back since we curve
     
     if (r < 0.25) {
        const tLane = Math.floor(Math.random() * 3) - 1;
@@ -142,6 +159,87 @@ export default function PhantomRunner({ onBack }) {
     }
   };
 
+  const drawStylizedPlayer = (ctx, pProj, state) => {
+     const scale = pProj.scale;
+     const h = 50 * scale;
+     const roll = state.player.rollFrames > 0;
+     const t = state.frames * 0.4;
+     const bob = roll ? 0 : Math.abs(Math.sin(t)) * 10 * scale;
+
+     ctx.save();
+     ctx.translate(pProj.sx, pProj.sy);
+     
+     if (state.isInvulnerable % 10 > 5) {
+        ctx.globalAlpha = 0.5;
+     }
+
+     // Shadow
+     ctx.fillStyle = 'rgba(0,0,0,0.5)';
+     ctx.beginPath();
+     ctx.ellipse(0, 0, 20*scale, 5*scale, 0, 0, Math.PI*2);
+     ctx.fill();
+
+     if (roll) {
+        // Dash/roll shape (a glowing red and black swirl)
+        ctx.fillStyle = '#e50000';
+        ctx.beginPath();
+        ctx.arc(0, -h/2, h/2, 0, Math.PI*2);
+        ctx.fill();
+        ctx.strokeStyle = '#fff';
+        ctx.lineWidth = 2 * scale;
+        ctx.beginPath();
+        ctx.arc(0, -h/2, h/3, t, t + Math.PI);
+        ctx.stroke();
+     } else {
+        // Coat / Torso
+        ctx.fillStyle = '#111';
+        ctx.beginPath();
+        ctx.moveTo(-10*scale, -h + bob); // shoulder left
+        ctx.lineTo(10*scale, -h + bob); // shoulder right
+        ctx.lineTo(15*scale, -bob); // bottom right
+        ctx.lineTo(-15*scale, -bob); // bottom left
+        ctx.fill();
+        
+        // Flapping coat tails
+        ctx.fillStyle = '#e50000'; // red inner coat
+        ctx.beginPath();
+        ctx.moveTo(-15*scale, -bob);
+        ctx.lineTo(15*scale, -bob);
+        const flapX = Math.sin(t*0.5)*20*scale;
+        ctx.lineTo(flapX, 10*scale - bob);
+        ctx.fill();
+
+        // Arms (swinging)
+        ctx.strokeStyle = '#222';
+        ctx.lineWidth = 6 * scale;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-12*scale, -h*0.8 + bob);
+        ctx.lineTo(-15*scale - Math.cos(t)*15*scale, -h*0.4 + bob);
+        ctx.stroke();
+        
+        ctx.beginPath();
+        ctx.moveTo(12*scale, -h*0.8 + bob);
+        ctx.lineTo(15*scale + Math.cos(t)*15*scale, -h*0.4 + bob);
+        ctx.stroke();
+
+        // Head
+        ctx.fillStyle = '#000';
+        ctx.beginPath();
+        ctx.arc(0, -h - 10*scale + bob, 12*scale, 0, Math.PI*2);
+        ctx.fill();
+        
+        // White Mask
+        ctx.fillStyle = '#fff';
+        ctx.beginPath();
+        ctx.arc(-4*scale, -h - 12*scale + bob, 4*scale, 0, Math.PI*2);
+        ctx.arc(4*scale, -h - 12*scale + bob, 4*scale, 0, Math.PI*2);
+        ctx.fill();
+     }
+     
+     ctx.restore();
+  };
+
   const gameLoop = useCallback(() => {
     if (gameState !== 'playing') return;
     
@@ -149,120 +247,143 @@ export default function PhantomRunner({ onBack }) {
     if (!ctx) return;
     
     const state = engine.current;
-    state.frames++;
     
-    // Akselerasi pelan berbasis SCORE, bukan waktu
-    state.speed = Math.min(40, 8 + (state.score * 0.002));
-
-    const spawnInterval = Math.max(30, Math.floor(1500 / state.speed));
-    if (state.frames % spawnInterval === 0) {
-       spawnPattern();
-    }
-
-    // --- PHYSICS & UPDATES ---
-    const p = state.player;
-    
-    const targetX = p.lane * LANE_WIDTH;
-    p.x += (targetX - p.x) * 0.3;
-
-    if (p.rollFrames > 0) {
-       p.h = 25;
-       p.rollFrames--;
-    } else {
-       p.h = 50;
-    }
-
-    p.vy += GRAVITY;
-    p.y -= p.vy;
-    if (p.y <= 0) {
-       p.y = 0;
-       p.vy = 0;
-       p.grounded = true;
-    }
-
-    if (state.isInvulnerable > 0) state.isInvulnerable--;
-
-    state.objects.forEach(obj => {
-       const oldZ = obj.z;
+    if (!isPaused) {
+       state.frames++;
        
-       const objSpeed = obj.type === 'train' ? state.speed * 2 : state.speed;
-       obj.z -= objSpeed;
-       
-       const limitZ = obj.length ? -obj.length : 0;
-       if (obj.z < limitZ) obj.dead = true;
-       
-       const zStart = obj.z;
-       const zEnd = obj.length ? obj.z + obj.length : obj.z;
-       const isZOverlap = (oldZ >= p.z - 20) && (zStart <= p.z + 20) || (p.z >= zStart && p.z <= zEnd);
+       // Acceleration based on SCORE
+       state.speed = Math.min(45, 10 + (state.score * 0.002));
 
-       if (!obj.dead && isZOverlap) {
-          if (Math.abs(obj.x - p.x) < 40) {
-             if (p.y < obj.y + obj.h && p.y + p.h > obj.y) {
-                if (obj.type === 'ring') {
-                   state.rings++;
-                   state.score += 10;
-                   obj.dead = true;
-                } else {
-                   if (state.isInvulnerable === 0) {
-                      if (state.rings > 0) {
-                         spawnParticles(p.x, p.y + 20, p.z, '#fbbf24', Math.min(state.rings, 15));
-                         state.rings = 0;
-                         state.isInvulnerable = 60;
-                         obj.dead = true;
-                      } else {
-                         setFinalScore(state.score);
-                         setGameState('gameover');
+       const spawnInterval = Math.max(25, Math.floor(1500 / state.speed));
+       if (state.frames % spawnInterval === 0) {
+          spawnPattern();
+       }
+
+       // --- PHYSICS & UPDATES ---
+       const p = state.player;
+       
+       const targetX = p.lane * LANE_WIDTH;
+       p.x += (targetX - p.x) * 0.3;
+
+       if (p.rollFrames > 0) {
+          p.h = 25;
+          p.rollFrames--;
+       } else {
+          p.h = 50;
+       }
+
+       p.vy += GRAVITY;
+       p.y -= p.vy;
+       if (p.y <= 0) {
+          p.y = 0;
+          p.vy = 0;
+          p.grounded = true;
+       }
+
+       if (state.isInvulnerable > 0) state.isInvulnerable--;
+
+       state.objects.forEach(obj => {
+          const oldZ = obj.z;
+          const objSpeed = obj.type === 'train' ? state.speed * 2 : state.speed;
+          obj.z -= objSpeed;
+          
+          const limitZ = obj.length ? -obj.length : 0;
+          if (obj.z < limitZ) obj.dead = true;
+          
+          const zStart = obj.z;
+          const zEnd = obj.length ? obj.z + obj.length : obj.z;
+          const isZOverlap = (oldZ >= p.z - 20) && (zStart <= p.z + 20) || (p.z >= zStart && p.z <= zEnd);
+
+          if (!obj.dead && isZOverlap) {
+             if (Math.abs(obj.x - p.x) < 40) {
+                if (p.y < obj.y + obj.h && p.y + p.h > obj.y) {
+                   if (obj.type === 'ring') {
+                      state.rings++;
+                      state.score += 10;
+                      obj.dead = true;
+                   } else {
+                      if (state.isInvulnerable === 0) {
+                         if (state.rings > 0) {
+                            spawnParticles(p.x, p.y + 20, p.z, '#fbbf24', Math.min(state.rings, 15));
+                            state.rings = 0;
+                            state.isInvulnerable = 60;
+                            obj.dead = true;
+                         } else {
+                            setFinalScore(state.score);
+                            setGameState('gameover');
+                         }
                       }
                    }
                 }
              }
           }
-       }
-    });
+       });
 
-    state.particles.forEach(pt => {
-       pt.x += pt.vx;
-       pt.y += pt.vy;
-       pt.z += pt.vz;
-       pt.y -= GRAVITY; 
-       if (pt.y < 0) pt.y = 0;
-       pt.life--;
-    });
+       state.particles.forEach(pt => {
+          pt.x += pt.vx;
+          pt.y += pt.vy;
+          pt.z += pt.vz;
+          pt.y -= GRAVITY; 
+          if (pt.y < 0) pt.y = 0;
+          pt.life--;
+       });
 
-    state.objects = state.objects.filter(o => !o.dead);
-    state.particles = state.particles.filter(pt => pt.life > 0);
+       state.objects = state.objects.filter(o => !o.dead);
+       state.particles = state.particles.filter(pt => pt.life > 0);
+       
+       state.score += (state.speed * 0.05);
+    }
+
+    // --- DYNAMIC CURVE CALCULATION ---
+    // Track meanders left and right over time
+    const currentCurve = Math.sin(state.frames * 0.005) * 400 + Math.sin(state.frames * 0.002) * 600;
 
     // --- DRAWING ---
     ctx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
 
+    // Sky parallax background based on curve
+    const skyOffset = (currentCurve * 0.1) % CANVAS_WIDTH;
     ctx.fillStyle = '#0a0a1a';
     ctx.fillRect(0, 0, CANVAS_WIDTH, HORIZON_Y);
+    
+    // Draw some simple stars/city lights in sky
+    ctx.fillStyle = '#e50000';
+    for(let i=0; i<10; i++) {
+       const lx = (i * 100 - skyOffset + CANVAS_WIDTH) % CANVAS_WIDTH;
+       ctx.fillRect(lx, HORIZON_Y - 20 - (i*10), 2, 2);
+    }
 
+    // Glow at horizon
     const gradient = ctx.createLinearGradient(0, HORIZON_Y - 50, 0, HORIZON_Y);
     gradient.addColorStop(0, 'transparent');
     gradient.addColorStop(1, 'rgba(229, 0, 0, 0.4)');
     ctx.fillStyle = gradient;
     ctx.fillRect(0, HORIZON_Y - 50, CANVAS_WIDTH, 50);
 
+    // Ground
     ctx.fillStyle = '#050005';
     ctx.fillRect(0, HORIZON_Y, CANVAS_WIDTH, CANVAS_HEIGHT - HORIZON_Y);
 
+    // Draw Curved Lanes
     ctx.strokeStyle = '#e50000';
     ctx.lineWidth = 1;
     [-1.5, -0.5, 0.5, 1.5].forEach(lx => {
-       const top = project(lx * LANE_WIDTH, 0, 3000);
-       const bot = project(lx * LANE_WIDTH, 0, 10);
-       if (top && bot) {
-          ctx.beginPath();
-          ctx.moveTo(top.sx, top.sy);
-          ctx.lineTo(bot.sx, bot.sy);
-          ctx.stroke();
+       ctx.beginPath();
+       let first = true;
+       for (let z = 10; z <= 3500; z += 100) {
+          const pt = project(lx * LANE_WIDTH, 0, z, currentCurve);
+          if (pt) {
+             if (first) { ctx.moveTo(pt.sx, pt.sy); first = false; }
+             else { ctx.lineTo(pt.sx, pt.sy); }
+          }
        }
+       ctx.stroke();
     });
 
-    for(let z = (state.frames * state.speed) % 200; z < 3000; z += 200) {
-       const left = project(-2 * LANE_WIDTH, 0, z);
-       const right = project(2 * LANE_WIDTH, 0, z);
+    // Horizontal Track Lines (Moving towards camera)
+    for(let z = (state.frames * state.speed) % 200; z < 3500; z += 200) {
+       const left = project(-2 * LANE_WIDTH, 0, z, currentCurve);
+       const right = project(2 * LANE_WIDTH, 0, z, currentCurve);
        if (left && right) {
           ctx.beginPath();
           ctx.moveTo(left.sx, left.sy);
@@ -274,12 +395,12 @@ export default function PhantomRunner({ onBack }) {
     const renderables = [
        ...state.objects,
        ...state.particles.map(pt => ({ ...pt, type: 'particle' })),
-       { type: 'player', ...p }
+       { type: 'player', ...state.player }
     ];
     renderables.sort((a,b) => b.z - a.z);
 
     renderables.forEach(obj => {
-       const pProj = project(obj.x, obj.y, obj.z);
+       const pProj = project(obj.x, obj.y, obj.z, currentCurve);
        if (!pProj) return;
        
        const sw = obj.w * pProj.scale;
@@ -296,7 +417,7 @@ export default function PhantomRunner({ onBack }) {
           ctx.stroke();
        } 
        else if (obj.type === 'train') {
-          const backProj = project(obj.x, obj.y, obj.z + obj.length);
+          const backProj = project(obj.x, obj.y, obj.z + obj.length, currentCurve);
           if (backProj) {
              ctx.fillStyle = '#4a0000';
              ctx.beginPath();
@@ -355,32 +476,11 @@ export default function PhantomRunner({ onBack }) {
           ctx.fillRect(pProj.sx - pw/2, pProj.sy - pw/2, pw, pw);
        }
        else if (obj.type === 'player') {
-          if (state.isInvulnerable % 10 < 5) {
-             ctx.fillStyle = 'rgba(0,0,0,0.5)';
-             const shadowW = sw * 1.5;
-             const shadowH = shadowW * 0.3;
-             ctx.beginPath();
-             const groundProj = project(obj.x, 0, obj.z);
-             if (groundProj) {
-                ctx.ellipse(groundProj.sx, groundProj.sy, shadowW/2, shadowH/2, 0, 0, Math.PI*2);
-                ctx.fill();
-             }
-
-             ctx.fillStyle = '#ffffff';
-             ctx.fillRect(drawX, drawY, sw, sh);
-             
-             ctx.fillStyle = '#e50000';
-             if (p.rollFrames > 0) {
-                ctx.fillRect(drawX + sw*0.1, drawY + sh*0.5, sw*0.8, sh*0.2);
-             } else {
-                ctx.fillRect(drawX + sw*0.1, drawY + sh*0.2, sw*0.8, sh*0.2);
-             }
-          }
+          drawStylizedPlayer(ctx, pProj, state);
        }
     });
     
-    state.score += (state.speed * 0.05);
-
+    // Draw HUD
     ctx.fillStyle = '#ffffff';
     ctx.font = "900 20px 'Courier New'";
     ctx.textAlign = 'left';
@@ -389,10 +489,19 @@ export default function PhantomRunner({ onBack }) {
     ctx.fillStyle = '#fbbf24';
     ctx.fillText(`RINGS: ${state.rings}`, 20, 60);
 
+    if (isPaused) {
+       ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
+       ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+       ctx.fillStyle = '#ffffff';
+       ctx.font = "900 50px 'Courier New'";
+       ctx.textAlign = 'center';
+       ctx.fillText("PAUSED", CANVAS_WIDTH / 2, CANVAS_HEIGHT / 2);
+    }
+
     if (gameState === 'playing') {
        requestRef.current = requestAnimationFrame(gameLoop);
     }
-  }, [gameState]);
+  }, [gameState, isPaused, togglePause]);
 
   useEffect(() => {
     if (gameState === 'playing') {
@@ -413,6 +522,12 @@ export default function PhantomRunner({ onBack }) {
          return;
       }
       
+      if (e.code === 'KeyP' || e.code === 'Escape') {
+         e.preventDefault();
+         togglePause();
+         return;
+      }
+
       if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
         e.preventDefault();
         jump();
@@ -429,7 +544,7 @@ export default function PhantomRunner({ onBack }) {
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [gameState, jump, roll, moveLeft, moveRight, resetGame]);
+  }, [gameState, jump, roll, moveLeft, moveRight, resetGame, togglePause]);
 
   // Swipe Controls
   const handleTouchStart = (e) => {
@@ -446,6 +561,12 @@ export default function PhantomRunner({ onBack }) {
      const dx = e.changedTouches[0].clientX - touchStartRef.current.x;
      const dy = e.changedTouches[0].clientY - touchStartRef.current.y;
      
+     // Tap to pause if movement is minimal
+     if (Math.abs(dx) < 10 && Math.abs(dy) < 10) {
+        togglePause();
+        return;
+     }
+
      if (Math.abs(dx) > Math.abs(dy)) {
         if (dx > 30) moveRight();
         else if (dx < -30) moveLeft();
@@ -475,6 +596,15 @@ export default function PhantomRunner({ onBack }) {
         >
           ◀ RETREAT
         </button>
+
+        {gameState === 'playing' && (
+          <button 
+            onClick={togglePause}
+            className="bg-white text-black px-4 py-1 font-black italic border-2 border-black transform -skew-x-12 shadow-[4px_4px_0_black] hover:bg-[#e50000] hover:text-white transition-colors relative z-20"
+          >
+            {isPaused ? '▶ RESUME' : '⏸ PAUSE'}
+          </button>
+        )}
       </div>
 
       <div 
@@ -482,6 +612,8 @@ export default function PhantomRunner({ onBack }) {
          onTouchStart={handleTouchStart}
          onTouchEnd={handleTouchEnd}
          onMouseDown={(e) => {
+            // Only trigger mouse click actions if it's start or gameover.
+            // In-game pause via click could conflict with desktop, but we handle it via "P" key or button.
             if (gameState === 'start' || gameState === 'gameover') {
                resetGame();
                setGameState('playing');
@@ -523,8 +655,8 @@ export default function PhantomRunner({ onBack }) {
       
       <div className="max-w-2xl text-center mt-6 text-blue-200 text-sm md:text-base font-serif px-4 mb-8">
          <p className="font-bold text-yellow-400 mb-2">HOW TO PLAY</p>
-         <p className="mb-2"><strong>Keyboard:</strong> A/D to Dodge, W to Jump, S to Roll.</p>
-         <p className="mb-2"><strong>Mobile:</strong> Swipe Left/Right to dodge, Swipe Up to Jump, Swipe Down to Roll.</p>
+         <p className="mb-2"><strong>Keyboard:</strong> A/D to Dodge, W to Jump, S to Roll, P/ESC to Pause.</p>
+         <p className="mb-2"><strong>Mobile:</strong> Swipe Left/Right to dodge, Swipe Up to Jump, Swipe Down to Roll, Tap to Pause.</p>
          <p>Collect <span className="text-yellow-400 font-bold">Rings</span> to protect yourself. Avoid barriers and Moving Trains!</p>
       </div>
     </div>
