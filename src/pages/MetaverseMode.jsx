@@ -5,6 +5,7 @@ import PhantomRunner from '../games/PhantomRunner';
 import PhantomRacing from '../games/PhantomRacing';
 import PhantomTetris from '../games/PhantomTetris';
 import VelvetDuel from '../games/VelvetDuel';
+import Lockpick from '../games/Lockpick';
 
 export default function MetaverseMode() {
   const [activeGame, setActiveGame] = useState(null); // 'all-out', 'runner', etc.
@@ -63,6 +64,15 @@ export default function MetaverseMode() {
       color: 'bg-blue-800',
       status: 'AVAILABLE',
       component: <VelvetDuel onBack={() => setActiveGame(null)} />
+    },
+    {
+      id: 'lockpick',
+      title: 'COGNITIVE LOCKPICK',
+      subtitle: 'INFILTRATION GEAR',
+      desc: 'Crack the Metaverse Chest.',
+      color: 'bg-orange-500',
+      status: 'AVAILABLE',
+      component: <Lockpick onBack={() => setActiveGame(null)} />
     }
   ];
 
