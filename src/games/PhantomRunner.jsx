@@ -339,7 +339,7 @@ export default function PhantomRunner({ onBack }) {
 
     // --- CAMERA TILT (BANKING) ---
     // Smoothly calculate player X offset for tilt
-    const tiltAngle = (currentCurve * 0.0001) + (p.x * 0.0002);
+    const tiltAngle = (currentCurve * 0.0001) + (state.player.x * 0.0002);
     
     // --- DRAWING ---
     ctx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
