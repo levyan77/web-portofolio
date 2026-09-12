@@ -13,7 +13,8 @@ export default function PhantomRacing({ onBack }) {
   
   const requestRef = useRef(null);
   const lastTime = useRef(0);
-  const keys = useRef({ ArrowLeft: false, ArrowRight: false, ArrowUp: false, ArrowDown: false });
+  // Changed controls to WASD
+  const keys = useRef({ KeyA: false, KeyD: false, KeyW: false, KeyS: false });
 
   // Game Loop
   const gameLoop = useCallback((time) => {
@@ -22,22 +23,19 @@ export default function PhantomRacing({ onBack }) {
     const deltaTime = time - lastTime.current || 16;
     lastTime.current = time;
 
-    // Calculate current curve based on score (distance)
-    // Blend two sine waves for unpredictable corners
     const currentCurve = Math.sin(score / 300) * 0.6 + Math.cos(score / 700) * 0.4;
 
-    // Handle Steering
-    if (keys.current.ArrowLeft) {
+    // Handle Steering (A / D)
+    if (keys.current.KeyA) {
       playerX.current -= 0.05 * deltaTime;
     }
-    if (keys.current.ArrowRight) {
+    if (keys.current.KeyD) {
       playerX.current += 0.05 * deltaTime;
     }
 
-    // Centrifugal Force (pushes car outside the curve based on speed)
+    // Centrifugal Force
     playerX.current -= (currentCurve * (speed / 100) * 0.015) * deltaTime;
 
-    // Clamp player to track (if they go off-road, drastically reduce speed)
     let isOffroad = false;
     if (playerX.current < 5) {
       playerX.current = 5;
@@ -48,11 +46,11 @@ export default function PhantomRacing({ onBack }) {
       isOffroad = true;
     }
     
-    // Auto-accelerate, but allow brake
-    let targetSpeed = 100 + Math.min(score / 50, 200); // Max speed 300
-    if (keys.current.ArrowDown) targetSpeed = 40; // Brake
-    if (keys.current.ArrowUp) targetSpeed += 60; // Boost
-    if (isOffroad) targetSpeed = 30; // Grass penalty
+    // Auto-accelerate, but allow brake (S) and boost (W)
+    let targetSpeed = 100 + Math.min(score / 50, 200); 
+    if (keys.current.KeyS) targetSpeed = 40; 
+    if (keys.current.KeyW) targetSpeed += 60; 
+    if (isOffroad) targetSpeed = 30; 
     
     setSpeed(prev => {
       const newSpeed = prev + (targetSpeed - prev) * 0.05;
@@ -61,7 +59,6 @@ export default function PhantomRacing({ onBack }) {
 
     setPlayerXState(playerX.current);
     
-    // Score increases based on speed
     setScore(s => s + (speed / 100) * (deltaTime / 16));
 
     // Spawn obstacles
@@ -125,7 +122,7 @@ export default function PhantomRacing({ onBack }) {
     const rect = e.currentTarget.getBoundingClientRect();
     const x = touch.clientX - rect.left;
     const percentage = (x / rect.width) * 100;
-    playerX.current = percentage; // Direct 1:1 control on mobile
+    playerX.current = percentage; 
   };
 
   const startGame = () => {
@@ -138,11 +135,11 @@ export default function PhantomRacing({ onBack }) {
     setGameState('playing');
   };
 
-  // Derive visuals from game state
+  // Derive visuals
   const curve = Math.sin(score / 300) * 0.6 + Math.cos(score / 700) * 0.4;
-  const skewAngle = curve * -40; // Max 40deg skew
-  const xOffset = curve * -30; // Max 30% pan
-  const bgPan = curve * 20; // Background pans opposite to curve
+  const skewAngle = curve * -40; 
+  const xOffset = curve * -30; 
+  const bgPan = curve * 20; 
 
   return (
     <div className="w-full flex flex-col items-center select-none">
@@ -171,126 +168,125 @@ export default function PhantomRacing({ onBack }) {
 
         {/* Pseudo-3D Game Area */}
         <div 
-          className="w-full h-[60vh] min-h-[400px] mt-8 bg-[#0a0000] relative overflow-hidden"
-          style={{ perspective: '600px' }}
+          className="w-full h-[60vh] min-h-[400px] mt-8 bg-[#87CEEB] relative overflow-hidden"
+          style={{ perspective: '400px', perspectiveOrigin: '50% 40%' }} // Adjusted perspective for better depth
           onTouchMove={handleTouchMove}
           onTouchStart={handleTouchMove}
         >
           
           {/* Horizon Line / Parallax Background */}
-          <div className="absolute top-0 left-[-50%] w-[200%] h-1/3 bg-gradient-to-b from-[#3a0000] to-black z-0 border-b-4 border-[#e50000]"
+          <div className="absolute top-0 left-[-50%] w-[200%] h-[45%] bg-gradient-to-b from-[#1a0000] to-[#4a0000] z-0 border-b-2 border-black"
                style={{ transform: `translateX(${bgPan}%)` }}>
-            {/* City Silhouette */}
-            <div className="absolute bottom-0 left-0 w-full h-1/2 flex items-end opacity-50">
-               {[...Array(20)].map((_, i) => (
-                 <div key={i} className="bg-[#e50000]" style={{ 
-                    width: `${Math.random() * 5 + 2}%`, 
-                    height: `${Math.random() * 80 + 20}%`,
-                    marginRight: '1%'
+            {/* Mountains Silhouette */}
+            <div className="absolute bottom-0 left-0 w-full h-[60%] flex items-end opacity-80">
+               {[...Array(30)].map((_, i) => (
+                 <div key={i} className="bg-[#2a0000]" style={{ 
+                    width: `${Math.random() * 8 + 4}%`, 
+                    height: `${Math.random() * 100 + 20}%`,
+                    clipPath: 'polygon(50% 0%, 0% 100%, 100% 100%)',
+                    marginLeft: '-2%'
                  }}></div>
                ))}
             </div>
             {/* Sun / Moon */}
-            <div className="absolute top-4 left-[60%] w-16 h-16 bg-[#facc15] rounded-full z-0 opacity-80 blur-[2px]"></div>
+            <div className="absolute top-[10%] left-[60%] w-20 h-20 bg-[#facc15] rounded-full z-0 opacity-90 blur-[1px]"></div>
           </div>
 
-          {/* Road Container (Where the magic happens) */}
+          {/* Ground Plane Container */}
           <div 
-            className="absolute bottom-0 left-1/2 w-[200%] h-[150%] z-10"
+            className="absolute bottom-0 left-1/2 w-[300%] h-[150%] z-10"
             style={{ 
-              transform: `translateX(calc(-50% + ${xOffset}%)) rotateX(75deg) skewX(${skewAngle}deg)`,
+              transform: `translateX(calc(-50% + ${xOffset}%)) rotateX(78deg) skewX(${skewAngle}deg)`,
               transformOrigin: 'bottom center',
               transition: 'transform 0.1s linear',
               transformStyle: 'preserve-3d'
             }}
           >
-            {/* The Road Surface */}
-            <div className="absolute inset-0 bg-[#111] border-x-[40px] border-green-800/30" style={{ transformStyle: 'preserve-3d' }}>
-              
-              {/* Scrolling Road Texture */}
-              <div className="absolute inset-0 opacity-20" style={{ 
-                  backgroundPosition: `0 ${score * 4}px`,
-                  backgroundImage: 'repeating-linear-gradient(0deg, transparent, transparent 100px, #fff 100px, #fff 200px)'
-              }}></div>
+             {/* Grass Layer */}
+             <div className="absolute inset-0 bg-[#005500]" style={{
+                 backgroundPosition: `0 ${score * 4}px`,
+                 backgroundImage: 'repeating-linear-gradient(0deg, #004400, #004400 40px, #005500 40px, #005500 80px)'
+             }}></div>
 
-              {/* Center Dashed Line */}
-              <div className="absolute inset-0 flex justify-center pointer-events-none">
-                <div 
-                  className="w-8 h-full border-l-[20px] border-dashed border-white"
-                  style={{ backgroundPosition: `0 ${score * 4}px`, backgroundImage: 'linear-gradient(to bottom, transparent 50%, rgba(255,255,255,0.8) 50%)', backgroundSize: '100% 200px' }}
-                ></div>
-              </div>
-              
-              {/* Edge Lines */}
-              <div className="absolute top-0 left-[2%] w-4 h-full bg-[#e50000]" style={{ backgroundPosition: `0 ${score * 4}px`, backgroundImage: 'repeating-linear-gradient(0deg, #e50000, #e50000 100px, white 100px, white 200px)' }}></div>
-              <div className="absolute top-0 right-[2%] w-4 h-full bg-[#e50000]" style={{ backgroundPosition: `0 ${score * 4}px`, backgroundImage: 'repeating-linear-gradient(0deg, #e50000, #e50000 100px, white 100px, white 200px)' }}></div>
+             {/* Road Surface */}
+             <div className="absolute top-0 bottom-0 left-1/2 transform -translate-x-1/2 w-[40%] bg-gray-800" style={{
+                 transformStyle: 'preserve-3d',
+                 backgroundPosition: `0 ${score * 4}px`,
+                 backgroundImage: 'repeating-linear-gradient(0deg, #333, #333 40px, #444 40px, #444 80px)'
+             }}>
+                 
+                 {/* Center Line */}
+                 <div className="absolute top-0 bottom-0 left-1/2 transform -translate-x-1/2 w-4" style={{
+                    backgroundPosition: `0 ${score * 4}px`,
+                    backgroundImage: 'repeating-linear-gradient(0deg, transparent, transparent 40px, rgba(255,255,255,0.7) 40px, rgba(255,255,255,0.7) 80px)'
+                 }}></div>
 
-              {/* Obstacles (Nested so they follow the curve) */}
-              {obstacles.map((obs) => (
-                <div 
-                  key={obs.id}
-                  className="absolute"
-                  style={{ left: `${obs.x}%`, top: `${obs.y}%`, width: '10%', height: '10%', transformStyle: 'preserve-3d' }}
-                >
-                  {/* Un-skew and un-rotate the sprite so it stands up and faces the camera correctly */}
-                  <div className="w-full h-full relative" style={{ transform: `translate(-50%, -100%) skewX(${-skewAngle}deg) rotateX(-75deg)`, transformOrigin: 'bottom center' }}>
-                     {/* Enemy Car Sprite */}
-                     <div className="absolute bottom-0 left-1/2 transform -translate-x-1/2 w-[80px] h-[50px] md:w-[120px] md:h-[70px] flex flex-col justify-end items-center">
-                        {/* Tires */}
-                        <div className="absolute bottom-0 left-0 w-3 h-5 bg-black rounded-sm"></div>
-                        <div className="absolute bottom-0 right-0 w-3 h-5 bg-black rounded-sm"></div>
-                        
-                        {/* Car Body */}
-                        <div className={`w-full h-[80%] rounded-t-lg relative ${obs.type === 'enemy' ? 'bg-[#ff0055]' : 'bg-gray-400'}`}>
-                           {/* Rear window */}
-                           <div className="absolute top-1 left-1/2 transform -translate-x-1/2 w-[70%] h-[40%] bg-[#111] rounded-t-sm"></div>
-                           {/* Tail lights */}
-                           <div className="absolute bottom-2 left-2 w-3 h-2 bg-red-800 rounded-sm"></div>
-                           <div className="absolute bottom-2 right-2 w-3 h-2 bg-red-800 rounded-sm"></div>
-                           {/* License plate */}
-                           <div className="absolute bottom-1 left-1/2 transform -translate-x-1/2 w-4 h-2 bg-white"></div>
-                        </div>
-                     </div>
-                  </div>
-                </div>
-              ))}
+                 {/* Left Rumble Strip */}
+                 <div className="absolute top-0 bottom-0 left-[-20px] w-[20px]" style={{
+                    backgroundPosition: `0 ${score * 4}px`,
+                    backgroundImage: 'repeating-linear-gradient(0deg, #e50000, #e50000 40px, white 40px, white 80px)'
+                 }}></div>
+                 
+                 {/* Right Rumble Strip */}
+                 <div className="absolute top-0 bottom-0 right-[-20px] w-[20px]" style={{
+                    backgroundPosition: `0 ${score * 4}px`,
+                    backgroundImage: 'repeating-linear-gradient(0deg, #e50000, #e50000 40px, white 40px, white 80px)'
+                 }}></div>
 
-              {/* Player Car (Top Racer style Ferrari rear view) */}
-              <div 
-                className="absolute bottom-[10%]"
-                style={{ left: `${playerXState}%`, width: '10%', height: '10%', transformStyle: 'preserve-3d' }}
-              >
-                 {/* Un-skew and un-rotate */}
-                 <div className="w-full h-full relative" style={{ transform: `translate(-50%, -100%) skewX(${-skewAngle}deg) rotateX(-75deg)`, transformOrigin: 'bottom center' }}>
-                    <div className="absolute bottom-0 left-1/2 transform -translate-x-1/2 w-[100px] h-[60px] md:w-[140px] md:h-[80px] flex flex-col justify-end items-center">
-                       {/* Left Tire */}
-                       <div className="absolute bottom-0 left-1 w-4 h-6 md:w-5 md:h-8 bg-black rounded-md"></div>
-                       {/* Right Tire */}
-                       <div className="absolute bottom-0 right-1 w-4 h-6 md:w-5 md:h-8 bg-black rounded-md"></div>
-                       
-                       {/* Main Body (Red Ferrari-like) */}
-                       <div className="w-[90%] h-[85%] bg-[#e50000] rounded-t-2xl relative shadow-[0_10px_20px_rgba(0,0,0,0.5)]">
-                          {/* Rear Window */}
-                          <div className="absolute top-2 left-1/2 transform -translate-x-1/2 w-[70%] h-[40%] bg-gradient-to-b from-blue-900 to-black rounded-t-xl border-2 border-[#b30000]"></div>
-                          
-                          {/* Tail Lights */}
-                          <div className="absolute bottom-3 left-2 w-4 h-4 md:w-5 md:h-5 bg-red-500 rounded-full border-2 border-red-900 shadow-[0_0_10px_red]"></div>
-                          <div className="absolute bottom-3 right-2 w-4 h-4 md:w-5 md:h-5 bg-red-500 rounded-full border-2 border-red-900 shadow-[0_0_10px_red]"></div>
-                          
-                          {/* License Plate */}
-                          <div className="absolute bottom-2 left-1/2 transform -translate-x-1/2 w-8 h-3 bg-yellow-400 border border-black flex items-center justify-center">
-                            <div className="w-6 h-1 bg-black"></div>
+                {/* Obstacles */}
+                {obstacles.map((obs) => (
+                  <div 
+                    key={obs.id}
+                    className="absolute"
+                    style={{ left: `${obs.x}%`, top: `${obs.y}%`, width: '10%', height: '10%', transformStyle: 'preserve-3d' }}
+                  >
+                    <div className="w-full h-full relative" style={{ transform: `translate(-50%, -100%) skewX(${-skewAngle}deg) rotateX(-78deg)`, transformOrigin: 'bottom center' }}>
+                       {/* Enemy Car Sprite */}
+                       <div className="absolute bottom-0 left-1/2 transform -translate-x-1/2 w-[100px] h-[60px] md:w-[150px] md:h-[90px] flex flex-col justify-end items-center">
+                          <div className="absolute bottom-0 left-0 w-4 h-8 bg-black rounded-sm"></div>
+                          <div className="absolute bottom-0 right-0 w-4 h-8 bg-black rounded-sm"></div>
+                          <div className={`w-full h-[80%] rounded-t-lg relative border-2 border-black ${obs.type === 'enemy' ? 'bg-[#ff0055]' : 'bg-blue-600'}`}>
+                             <div className="absolute top-1 left-1/2 transform -translate-x-1/2 w-[70%] h-[40%] bg-black rounded-t-sm border border-gray-700"></div>
+                             <div className="absolute bottom-2 left-2 w-4 h-3 bg-red-500 rounded-sm"></div>
+                             <div className="absolute bottom-2 right-2 w-4 h-3 bg-red-500 rounded-sm"></div>
+                             <div className="absolute bottom-1 left-1/2 transform -translate-x-1/2 w-6 h-3 bg-white border border-gray-400"></div>
                           </div>
-                          
-                          {/* Exhaust Flames (if boosting) */}
-                          <div className={`absolute -bottom-2 left-3 w-2 h-4 bg-orange-400 rounded-b-full blur-[1px] ${keys.current.ArrowUp ? 'opacity-100 animate-pulse' : 'opacity-0'}`}></div>
-                          <div className={`absolute -bottom-2 right-3 w-2 h-4 bg-orange-400 rounded-b-full blur-[1px] ${keys.current.ArrowUp ? 'opacity-100 animate-pulse' : 'opacity-0'}`}></div>
                        </div>
                     </div>
-                 </div>
-              </div>
+                  </div>
+                ))}
 
-            </div>
+                {/* Player Car (Top Racer style Ferrari rear view) */}
+                <div 
+                  className="absolute bottom-[10%]"
+                  style={{ left: `${playerXState}%`, width: '10%', height: '10%', transformStyle: 'preserve-3d' }}
+                >
+                   <div className="w-full h-full relative" style={{ transform: `translate(-50%, -100%) skewX(${-skewAngle}deg) rotateX(-78deg)`, transformOrigin: 'bottom center' }}>
+                      <div className="absolute bottom-0 left-1/2 transform -translate-x-1/2 w-[120px] h-[70px] md:w-[180px] md:h-[100px] flex flex-col justify-end items-center">
+                         <div className="absolute bottom-0 left-1 w-5 h-8 md:w-7 md:h-12 bg-black rounded-md border border-gray-800"></div>
+                         <div className="absolute bottom-0 right-1 w-5 h-8 md:w-7 md:h-12 bg-black rounded-md border border-gray-800"></div>
+                         
+                         <div className="w-[95%] h-[85%] bg-[#e50000] rounded-t-[1.5rem] relative shadow-[0_10px_30px_rgba(0,0,0,0.8)] border-x-4 border-t-4 border-[#990000]">
+                            <div className="absolute top-2 left-1/2 transform -translate-x-1/2 w-[75%] h-[45%] bg-gradient-to-b from-[#111] to-black rounded-t-[1rem] border-2 border-[#550000] flex justify-around p-1">
+                                <div className="w-[45%] h-full bg-white/10 rounded-tl-md"></div>
+                                <div className="w-[45%] h-full bg-white/10 rounded-tr-md"></div>
+                            </div>
+                            
+                            <div className="absolute bottom-3 left-2 w-5 h-5 md:w-6 md:h-6 bg-[#ff3333] rounded-full border-2 border-[#660000] shadow-[0_0_15px_red]"></div>
+                            <div className="absolute bottom-3 right-2 w-5 h-5 md:w-6 md:h-6 bg-[#ff3333] rounded-full border-2 border-[#660000] shadow-[0_0_15px_red]"></div>
+                            
+                            <div className="absolute bottom-2 left-1/2 transform -translate-x-1/2 w-10 h-4 bg-yellow-400 border border-black flex items-center justify-center font-black text-[8px]">
+                              TOP
+                            </div>
+                            
+                            <div className={`absolute -bottom-3 left-4 w-3 h-6 bg-orange-400 rounded-b-full blur-[2px] ${keys.current.KeyW ? 'opacity-100 animate-pulse' : 'opacity-0'}`}></div>
+                            <div className={`absolute -bottom-3 right-4 w-3 h-6 bg-orange-400 rounded-b-full blur-[2px] ${keys.current.KeyW ? 'opacity-100 animate-pulse' : 'opacity-0'}`}></div>
+                         </div>
+                      </div>
+                   </div>
+                </div>
+
+             </div>
           </div>
 
           {/* Hit Flash Overlay */}
@@ -299,7 +295,7 @@ export default function PhantomRacing({ onBack }) {
           {/* States Overlays */}
           {gameState === 'start' && (
             <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/80 z-50">
-              <p className="text-white font-black text-2xl md:text-4xl italic mb-6 animate-pulse text-center px-4">DRAG OR ARROWS TO STEER</p>
+              <p className="text-white font-black text-2xl md:text-4xl italic mb-6 animate-pulse text-center px-4">DRAG OR USE W-A-S-D</p>
               <button onClick={startGame} className="bg-[#e50000] text-white px-8 py-4 text-xl md:text-3xl font-black italic border-4 border-black hover:bg-white hover:text-black transition-colors transform rotate-2">
                 START ENGINE
               </button>
@@ -317,9 +313,9 @@ export default function PhantomRacing({ onBack }) {
         </div>
         
         <div className="text-center text-gray-400 text-xs mt-4 font-bold flex justify-center gap-4">
-           <span>⬅️ Left/Right to Steer</span>
-           <span>⬇️ Brake</span>
-           <span>⬆️ Boost</span>
+           <span>A/D: Steer</span>
+           <span>S: Brake</span>
+           <span>W: Boost</span>
         </div>
       </div>
     </div>
