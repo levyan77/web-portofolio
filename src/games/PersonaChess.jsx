@@ -200,32 +200,34 @@ export default function PersonaChess({ onBack }) {
         {/* CHESS BOARD WRAPPER (Flexible Box to take remaining space) */}
         <div className="flex-1 w-full flex items-center justify-center relative perspective-[1200px] mb-8">
            
-           {/* Ransomware Coordinates (Cols) */}
-           <div className="absolute top-0 left-0 w-full flex justify-around px-4 z-0 pointer-events-none">
-              {['A','B','C','D','E','F','G','H'].map((col, i) => (
-                 <span key={col} className={`font-black text-sm md:text-2xl px-1 md:px-2 py-0 md:py-1 transform ${i % 2 === 0 ? 'bg-white text-black rotate-6' : 'bg-[#e50000] text-white -rotate-6'} border-2 border-black shadow-[2px_2px_0_black]`}>
-                    {col}
-                 </span>
-              ))}
-           </div>
-           
-           {/* Ransomware Coordinates (Rows) */}
-           <div className="absolute left-0 top-0 h-full flex flex-col justify-around py-4 z-0 pointer-events-none">
-              {[8,7,6,5,4,3,2,1].map((row, i) => (
-                 <span key={row} className={`font-black text-sm md:text-2xl px-1 md:px-2 py-0 md:py-1 transform ${i % 2 !== 0 ? 'bg-black text-white rotate-3' : 'bg-white text-black -rotate-12'} border-2 border-black shadow-[2px_2px_0_#e50000]`}>
-                    {row}
-                 </span>
-              ))}
-           </div>
-
            {/* 3D Board Container */}
-           <div 
-             className="relative border-4 md:border-8 border-black bg-[#222] p-1 transition-transform duration-500 ease-in-out shadow-[10px_10px_0_rgba(229,0,0,0.8)] z-10"
-             style={{
-                transformStyle: 'preserve-3d',
-                transform: 'rotateX(45deg) rotateZ(-15deg)',
+           <motion.div 
+             className="relative border-4 md:border-8 border-black bg-[#222] p-1 shadow-[10px_10px_0_rgba(229,0,0,0.8)] z-10"
+             animate={{ 
+                rotateX: 45, 
+                rotateZ: game.turn() === 'w' ? -15 : 165 
              }}
+             transition={{ duration: 0.8, ease: "easeInOut" }}
+             style={{ transformStyle: 'preserve-3d' }}
            >
+              {/* Ransomware Coordinates (Cols) */}
+              <div className="absolute -top-8 left-0 w-full flex justify-around px-2 z-0 pointer-events-none">
+                 {['A','B','C','D','E','F','G','H'].map((col, i) => (
+                    <span key={col} className={`font-black text-sm md:text-xl px-1 md:px-2 py-0 md:py-1 transform ${i % 2 === 0 ? 'bg-white text-black rotate-6' : 'bg-[#e50000] text-white -rotate-6'} border-2 border-black shadow-[2px_2px_0_black]`}>
+                       {col}
+                    </span>
+                 ))}
+              </div>
+              
+              {/* Ransomware Coordinates (Rows) */}
+              <div className="absolute -left-8 top-0 h-full flex flex-col justify-around py-2 z-0 pointer-events-none">
+                 {[8,7,6,5,4,3,2,1].map((row, i) => (
+                    <span key={row} className={`font-black text-sm md:text-xl px-1 md:px-2 py-0 md:py-1 transform ${i % 2 !== 0 ? 'bg-black text-white rotate-3' : 'bg-white text-black -rotate-12'} border-2 border-black shadow-[2px_2px_0_#e50000]`}>
+                       {row}
+                    </span>
+                 ))}
+              </div>
+
               {/* Aspect Square Grid that scales with viewport vmin */}
               <div 
                  className="grid grid-cols-8 grid-rows-8 w-[70vmin] max-w-[450px] aspect-square"
@@ -266,13 +268,18 @@ export default function PersonaChess({ onBack }) {
                        return (
                           <div 
                             key={squareId}
-                            onPointerDown={(e) => {
-                               e.stopPropagation();
-                               handleSquareClick(squareId);
-                            }}
-                            className={`relative flex items-center justify-center cursor-pointer ${bgColor} transition-colors border-[1px] border-black/20 hover:bg-white pointer-events-auto`}
+                            className={`relative flex items-center justify-center ${bgColor} transition-colors border-[1px] border-black/20 hover:bg-white`}
                             style={{ transformStyle: 'preserve-3d', zIndex }}
                           >
+                             {/* HITBOX OVERLAY (Fixes pointer issues on 3D objects) */}
+                             <div 
+                                className="absolute inset-0 z-50 cursor-pointer"
+                                onPointerDown={(e) => {
+                                   e.stopPropagation();
+                                   handleSquareClick(squareId);
+                                }}
+                             />
+
                              {/* Valid Move Indicator (Capture) */}
                              {isValideMove && piece && (
                                 <div className="absolute inset-0 m-auto w-[90%] h-[90%] border-4 border-yellow-400 z-0 pointer-events-none"></div>
@@ -287,7 +294,14 @@ export default function PersonaChess({ onBack }) {
                              {piece && (
                                 <motion.div 
                                   initial={{ scale: 0.8, opacity: 0 }}
-                                  animate={{ scale: 1, opacity: 1, rotateZ: 15, rotateX: -45, y: -10 }}
+                                  animate={{ 
+                                     scale: 1, 
+                                     opacity: 1, 
+                                     rotateZ: game.turn() === 'w' ? 15 : -165, 
+                                     rotateX: -45, 
+                                     y: -10 
+                                  }}
+                                  transition={{ duration: 0.8, ease: "easeInOut" }}
                                   className={`text-[8vmin] md:text-5xl pointer-events-none ${piece.color === 'w' ? 'text-white' : 'text-black'} z-20`}
                                   style={{
                                      transformOrigin: 'bottom center',
@@ -306,7 +320,7 @@ export default function PersonaChess({ onBack }) {
               {/* Decorator borders */}
               <div className="absolute -top-2 -left-2 md:-top-4 md:-left-4 w-4 h-4 md:w-8 md:h-8 bg-black border border-white" style={{ transform: 'translateZ(1px)' }}></div>
               <div className="absolute -bottom-2 -right-2 md:-bottom-4 md:-right-4 w-4 h-4 md:w-8 md:h-8 bg-[#e50000] border border-black" style={{ transform: 'translateZ(1px)' }}></div>
-           </div>
+           </motion.div>
            
            <button 
               onClick={resetGame}
