@@ -195,51 +195,98 @@ export default function PersonaChess({ onBack }) {
            </button>
         </div>
 
-        {/* CHESS BOARD */}
-        <div className="relative border-8 border-black shadow-[15px_15px_0_#e50000] bg-[#222] p-2">
-           <div className="grid grid-cols-8 grid-rows-8 w-[320px] h-[320px] md:w-[480px] md:h-[480px]">
-              {board.map((row, rowIndex) => (
-                 row.map((piece, colIndex) => {
-                    const isLightSquare = (rowIndex + colIndex) % 2 === 0;
-                    const squareId = String.fromCharCode(97 + colIndex) + (8 - rowIndex);
-                    const isSelected = selectedSquare === squareId;
-                    const isValideMove = validMoves.includes(squareId);
-                    const isKingInCheck = piece && piece.type === 'k' && piece.color === game.turn() && game.inCheck();
-
-                    let bgColor = isLightSquare ? 'bg-[#ffcccc]' : 'bg-[#a30000]';
-                    if (isSelected) bgColor = 'bg-yellow-400';
-                    if (isKingInCheck) bgColor = 'bg-black animate-pulse';
-
-                    return (
-                       <div 
-                         key={squareId}
-                         onClick={() => handleSquareClick(squareId)}
-                         className={`relative flex items-center justify-center cursor-pointer ${bgColor} transition-colors border-[1px] border-black/20`}
-                       >
-                          {/* Valid Move Indicator */}
-                          {isValideMove && (
-                             <div className="absolute inset-0 m-auto w-4 h-4 md:w-6 md:h-6 bg-black rounded-full opacity-30"></div>
-                          )}
-
-                          {/* Piece */}
-                          {piece && (
-                             <motion.div 
-                               initial={{ scale: 0.8, opacity: 0 }}
-                               animate={{ scale: 1, opacity: 1 }}
-                               className={`text-4xl md:text-6xl cursor-grab active:cursor-grabbing ${piece.color === 'w' ? 'text-white drop-shadow-[2px_2px_0_black]' : 'text-black drop-shadow-[2px_2px_0_white]'}`}
-                             >
-                                {PIECE_SYMBOLS[piece.type]}
-                             </motion.div>
-                          )}
-                       </div>
-                    );
-                 })
+        {/* CHESS BOARD WRAPPER */}
+        <div className="relative mt-8 md:mt-12 perspective-[1200px] mb-12">
+           
+           {/* Ransomware Coordinates (Cols) */}
+           <div className="absolute -top-10 left-0 w-full flex justify-around px-4 z-20">
+              {['A','B','C','D','E','F','G','H'].map((col, i) => (
+                 <span key={col} className={`font-black text-xl md:text-2xl px-2 py-1 transform ${i % 2 === 0 ? 'bg-white text-black rotate-6' : 'bg-[#e50000] text-white -rotate-6'} border-2 border-black shadow-[2px_2px_0_black]`}>
+                    {col}
+                 </span>
               ))}
            </div>
            
-           {/* Decorator borders */}
-           <div className="absolute -top-4 -left-4 w-8 h-8 bg-black border border-white"></div>
-           <div className="absolute -bottom-4 -right-4 w-8 h-8 bg-[#e50000] border border-black"></div>
+           {/* Ransomware Coordinates (Rows) */}
+           <div className="absolute -left-12 top-0 h-full flex flex-col justify-around py-4 z-20">
+              {[8,7,6,5,4,3,2,1].map((row, i) => (
+                 <span key={row} className={`font-black text-xl md:text-2xl px-2 py-1 transform ${i % 2 !== 0 ? 'bg-black text-white rotate-3' : 'bg-white text-black -rotate-12'} border-2 border-black shadow-[2px_2px_0_#e50000]`}>
+                    {row}
+                 </span>
+              ))}
+           </div>
+
+           <div 
+             className="relative border-8 border-black bg-[#222] p-2 transition-transform duration-500 ease-in-out shadow-[20px_20px_0_rgba(229,0,0,0.8)]"
+             style={{
+                transformStyle: 'preserve-3d',
+                transform: 'rotateX(50deg) rotateZ(-20deg)',
+             }}
+           >
+              <div className="grid grid-cols-8 grid-rows-8 w-[320px] h-[320px] md:w-[480px] md:h-[480px]">
+                 {board.map((row, rowIndex) => (
+                    row.map((piece, colIndex) => {
+                       const isLightSquare = (rowIndex + colIndex) % 2 === 0;
+                       const squareId = String.fromCharCode(97 + colIndex) + (8 - rowIndex);
+                       const isSelected = selectedSquare === squareId;
+                       const isValideMove = validMoves.includes(squareId);
+                       const isKingInCheck = piece && piece.type === 'k' && piece.color === game.turn() && game.inCheck();
+
+                       let bgColor = isLightSquare ? 'bg-[#ffcccc]' : 'bg-[#a30000]';
+                       let zIndex = 1;
+                       if (isSelected) {
+                          bgColor = 'bg-yellow-400 border-4 border-white';
+                          zIndex = 10;
+                       }
+                       if (isKingInCheck) {
+                          bgColor = 'bg-black animate-pulse';
+                       }
+                       if (isValideMove && !piece) {
+                          bgColor = isLightSquare ? 'bg-[#ff8888]' : 'bg-[#e50000]';
+                       }
+
+                       return (
+                          <div 
+                            key={squareId}
+                            onClick={() => handleSquareClick(squareId)}
+                            className={`relative flex items-center justify-center cursor-pointer ${bgColor} transition-colors border-[1px] border-black/20 hover:bg-white`}
+                            style={{ transformStyle: 'preserve-3d', zIndex }}
+                          >
+                             {/* Valid Move Indicator (Capture) */}
+                             {isValideMove && piece && (
+                                <div className="absolute inset-0 m-auto w-[90%] h-[90%] border-4 border-yellow-400 z-0"></div>
+                             )}
+
+                             {/* Valid Move Indicator (Empty) */}
+                             {isValideMove && !piece && (
+                                <div className="absolute inset-0 m-auto w-4 h-4 md:w-6 md:h-6 bg-black rounded-full opacity-30 z-0 shadow-[0_0_10px_black]"></div>
+                             )}
+
+                             {/* Piece */}
+                             {piece && (
+                                <motion.div 
+                                  initial={{ scale: 0.8, opacity: 0, z: 0 }}
+                                  animate={{ scale: 1, opacity: 1, z: 20 }}
+                                  className={`text-5xl md:text-7xl cursor-grab active:cursor-grabbing ${piece.color === 'w' ? 'text-white' : 'text-black'} drop-shadow-[-5px_10px_2px_rgba(0,0,0,0.6)] z-20`}
+                                  style={{
+                                     // Counter-transform so pieces stand up vertically relative to the screen!
+                                     transform: 'rotateZ(20deg) rotateX(-50deg)',
+                                     transformOrigin: 'bottom center'
+                                  }}
+                                >
+                                   {PIECE_SYMBOLS[piece.type]}
+                                </motion.div>
+                             )}
+                          </div>
+                       );
+                    })
+                 ))}
+              </div>
+              
+              {/* Decorator borders */}
+              <div className="absolute -top-4 -left-4 w-8 h-8 bg-black border border-white" style={{ transform: 'translateZ(1px)' }}></div>
+              <div className="absolute -bottom-4 -right-4 w-8 h-8 bg-[#e50000] border border-black" style={{ transform: 'translateZ(1px)' }}></div>
+           </div>
         </div>
 
         <button 
