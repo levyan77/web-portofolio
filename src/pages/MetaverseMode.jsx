@@ -193,7 +193,7 @@ export default function MetaverseMode() {
             initial={{ opacity: 0, scale: 0.9 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 1.1 }}
-            className="w-full min-h-screen bg-[#050505]"
+            className="w-full min-h-screen bg-[#050505] pt-16 md:pt-24"
           >
             {games.find(g => g.id === activeGame)?.component}
           </motion.div>
