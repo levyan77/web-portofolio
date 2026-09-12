@@ -1,90 +1,132 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 
-// --- GAME CONSTANTS ---
+// --- 3D ENGINE CONSTANTS ---
 const CANVAS_WIDTH = 800;
-const CANVAS_HEIGHT = 300;
-const GROUND_Y = CANVAS_HEIGHT - 40;
+const CANVAS_HEIGHT = 450;
+const FOV = 300;
+const CAM_Y = 100;
+const HORIZON_Y = 180;
+const PLAYER_Z = 150;
 
-const GRAVITY = 0.6;
-const JUMP_FORCE = -11;
-const BOUNCE_FORCE = -8;
+const LANE_WIDTH = 120;
+const GRAVITY = 1.2;
+const JUMP_FORCE = -16;
+
+function project(x, y, z) {
+  if (z <= 0) return null;
+  const scale = FOV / z;
+  const sx = (CANVAS_WIDTH / 2) + (x * scale);
+  const sy = HORIZON_Y - ((y - CAM_Y) * scale);
+  return { sx, sy, scale };
+}
 
 export default function PhantomRunner({ onBack }) {
   const canvasRef = useRef(null);
   const [gameState, setGameState] = useState('start'); // start, playing, gameover
-  
-  // React state for game over screen only. Realtime score is on canvas.
   const [finalScore, setFinalScore] = useState(0);
 
-  // Game Engine State (Refs for performance)
+  // Input states
+  const touchStartRef = useRef({ x: 0, y: 0 });
+  const requestRef = useRef(null);
+
   const engine = useRef({
     frames: 0,
     score: 0,
     rings: 0,
-    speed: 5,
-    isInvulnerable: 0, // frames left
+    speed: 15,
+    isInvulnerable: 0,
     player: {
-      x: 100,
-      y: GROUND_Y - 40,
+      lane: 0, // -1, 0, 1
+      x: 0,
+      y: 0,
+      z: PLAYER_Z,
       w: 40,
-      h: 40,
+      h: 50,
       vy: 0,
       grounded: true
     },
-    enemies: [],
-    ringObjects: [],
+    objects: [],
     particles: []
   });
 
-  const requestRef = useRef(null);
-
-  // --- ENGINE FUNCTIONS ---
   const resetGame = useCallback(() => {
     engine.current = {
       frames: 0,
       score: 0,
       rings: 0,
-      speed: 6,
+      speed: 12,
       isInvulnerable: 0,
       player: {
-        x: 100,
-        y: GROUND_Y - 40,
-        w: 40,
-        h: 40,
-        vy: 0,
-        grounded: true
+        lane: 0, x: 0, y: 0, z: PLAYER_Z, w: 40, h: 50, vy: 0, grounded: true
       },
-      enemies: [],
-      ringObjects: [],
+      objects: [],
       particles: []
     };
   }, []);
 
-  const jump = useCallback((e) => {
-    if (e && typeof e.preventDefault === 'function') e.preventDefault();
-    
-    if (gameState === 'start' || gameState === 'gameover') {
-      resetGame();
-      setGameState('playing');
-      return;
-    }
+  const moveLeft = useCallback(() => {
+    const p = engine.current.player;
+    if (p.lane > -1) p.lane -= 1;
+  }, []);
 
-    const state = engine.current;
-    if (gameState === 'playing' && state.player.grounded) {
-      state.player.vy = JUMP_FORCE;
-      state.player.grounded = false;
-    }
-  }, [gameState, resetGame]);
+  const moveRight = useCallback(() => {
+    const p = engine.current.player;
+    if (p.lane < 1) p.lane += 1;
+  }, []);
 
-  const spawnParticles = (x, y, color, count) => {
+  const jump = useCallback(() => {
+    const p = engine.current.player;
+    if (p.grounded) {
+      p.vy = JUMP_FORCE;
+      p.grounded = false;
+    }
+  }, []);
+
+  const spawnParticles = (x, y, z, color, count) => {
     for(let i=0; i<count; i++) {
        engine.current.particles.push({
-          x: x, y: y,
-          vx: (Math.random() - 0.5) * 10,
-          vy: (Math.random() - 0.5) * 10,
+          x, y, z,
+          vx: (Math.random() - 0.5) * 20,
+          vy: (Math.random() - 0.5) * 20,
+          vz: (Math.random() - 0.5) * 20,
           life: 30,
-          color: color
+          color
        });
+    }
+  };
+
+  const spawnPattern = () => {
+    const state = engine.current;
+    // Pick a pattern randomly
+    const r = Math.random();
+    const zSpawn = 2000;
+    
+    // Create objects
+    if (r < 0.3) {
+       // Obstacle in one lane, rings in another
+       const oLane = Math.floor(Math.random() * 3) - 1;
+       const rLane = oLane === 0 ? (Math.random()>0.5?1:-1) : 0;
+       
+       state.objects.push({ type: 'obstacle', lane: oLane, x: oLane * LANE_WIDTH, y: 0, z: zSpawn, w: 80, h: 60, dead: false });
+       state.objects.push({ type: 'ring', lane: rLane, x: rLane * LANE_WIDTH, y: 30, z: zSpawn, w: 30, h: 30, dead: false });
+       state.objects.push({ type: 'ring', lane: rLane, x: rLane * LANE_WIDTH, y: 30, z: zSpawn + 100, w: 30, h: 30, dead: false });
+       state.objects.push({ type: 'ring', lane: rLane, x: rLane * LANE_WIDTH, y: 30, z: zSpawn + 200, w: 30, h: 30, dead: false });
+    } else if (r < 0.6) {
+       // Wall of 2 obstacles, 1 open lane
+       const openLane = Math.floor(Math.random() * 3) - 1;
+       [-1, 0, 1].forEach(l => {
+          if (l !== openLane) {
+             state.objects.push({ type: 'obstacle', lane: l, x: l * LANE_WIDTH, y: 0, z: zSpawn, w: 80, h: 60, dead: false });
+          } else {
+             state.objects.push({ type: 'ring', lane: l, x: l * LANE_WIDTH, y: 30, z: zSpawn, w: 30, h: 30, dead: false });
+          }
+       });
+    } else {
+       // High obstacle to jump over
+       const oLane = Math.floor(Math.random() * 3) - 1;
+       state.objects.push({ type: 'obstacle_low', lane: oLane, x: oLane * LANE_WIDTH, y: 0, z: zSpawn, w: 80, h: 30, dead: false });
+       // Rings hovering over it
+       state.objects.push({ type: 'ring', lane: oLane, x: oLane * LANE_WIDTH, y: 80, z: zSpawn, w: 30, h: 30, dead: false });
     }
   };
 
@@ -97,204 +139,209 @@ export default function PhantomRunner({ onBack }) {
     const state = engine.current;
     state.frames++;
     
-    // Increase speed gradually
-    if (state.frames % 500 === 0 && state.speed < 15) {
-       state.speed += 0.5;
+    // Difficulty scaling
+    if (state.frames % 300 === 0 && state.speed < 40) {
+       state.speed += 1;
     }
 
-    // --- SPAWNING ---
-    // Spawn Enemies
-    if (Math.random() < 0.015 + (state.speed * 0.001)) { // Spawn rate scales with speed
-       // Don't spawn if too close to another enemy
-       const lastE = state.enemies[state.enemies.length - 1];
-       if (!lastE || CANVAS_WIDTH - lastE.x > 200) {
-          state.enemies.push({
-             x: CANVAS_WIDTH,
-             y: GROUND_Y - 40,
-             w: 40,
-             h: 40,
-             markedForDeletion: false
-          });
-       }
-    }
-
-    // Spawn Rings
-    if (Math.random() < 0.03) {
-       // Maybe high up or low down
-       const h = Math.random() > 0.5 ? 40 : 120;
-       state.ringObjects.push({
-          x: CANVAS_WIDTH,
-          y: GROUND_Y - h,
-          w: 20,
-          h: 20,
-          markedForDeletion: false
-       });
+    // Spawning
+    const spawnInterval = Math.max(20, Math.floor(1000 / state.speed));
+    if (state.frames % spawnInterval === 0) {
+       spawnPattern();
     }
 
     // --- PHYSICS & UPDATES ---
     const p = state.player;
     
-    // Player Physics
+    // Smooth lane transition
+    const targetX = p.lane * LANE_WIDTH;
+    p.x += (targetX - p.x) * 0.25;
+
+    // Gravity & Jump
     p.vy += GRAVITY;
-    p.y += p.vy;
-    
-    if (p.y + p.h >= GROUND_Y) {
-       p.y = GROUND_Y - p.h;
+    p.y -= p.vy; // Y goes up
+    if (p.y <= 0) {
+       p.y = 0;
        p.vy = 0;
        p.grounded = true;
-    } else {
-       p.grounded = false;
     }
 
-    if (state.isInvulnerable > 0) {
-       state.isInvulnerable--;
-    }
+    if (state.isInvulnerable > 0) state.isInvulnerable--;
 
-    // Move Rings
-    state.ringObjects.forEach(r => {
-       r.x -= state.speed;
-       if (r.x + r.w < 0) r.markedForDeletion = true;
+    // Move Objects & Collision
+    state.objects.forEach(obj => {
+       const oldZ = obj.z;
+       obj.z -= state.speed;
+       if (obj.z < 0) obj.dead = true;
        
-       // Ring Collision
-       if (
-          p.x < r.x + r.w && p.x + p.w > r.x &&
-          p.y < r.y + r.h && p.y + p.h > r.y
-       ) {
-          state.rings++;
-          state.score += 10;
-          r.markedForDeletion = true;
-       }
-    });
-
-    // Move Enemies & Collisions
-    state.enemies.forEach(e => {
-       e.x -= state.speed;
-       if (e.x + e.w < 0) {
-          e.markedForDeletion = true;
-          state.score += 5; // survived an obstacle
-       }
-
-       // Collision
-       if (
-          !e.markedForDeletion &&
-          p.x < e.x + e.w && p.x + p.w > e.x &&
-          p.y < e.y + e.h && p.y + p.h > e.y
-       ) {
-          // Check if Mario Stomp (falling downwards & hit top of enemy)
-          // We define a stomp if player bottom is in the upper 20% of the enemy AND player is falling
-          const overlapY = (e.y + e.h) - p.y;
-          const isStomp = p.vy > 0 && (p.y + p.h - e.y) < 20;
-
-          if (isStomp) {
-             // STOMP!
-             e.markedForDeletion = true;
-             p.vy = BOUNCE_FORCE; // bounce
-             p.grounded = false;
-             state.score += 50;
-             spawnParticles(e.x + e.w/2, e.y, '#e50000', 10);
-          } else {
-             // HIT!
-             if (state.isInvulnerable === 0) {
-                if (state.rings > 0) {
-                   // Sonic Ring Loss
-                   spawnParticles(p.x, p.y, '#fbbf24', Math.min(state.rings, 15));
-                   state.rings = 0;
-                   state.isInvulnerable = 60; // 1 second invincibility
-                   p.vy = BOUNCE_FORCE / 2; // slight knockback
-                } else {
-                   // GAME OVER
-                   setFinalScore(state.score);
-                   setGameState('gameover');
+       // Collision Window
+       if (!obj.dead && oldZ >= p.z - 20 && obj.z <= p.z + 20) {
+          // X Overlap
+          if (Math.abs(obj.x - p.x) < 40) {
+             // Y Overlap
+             if (p.y < obj.y + obj.h && p.y + p.h > obj.y) {
+                if (obj.type === 'ring') {
+                   state.rings++;
+                   state.score += 10;
+                   obj.dead = true;
+                } else if (obj.type.startsWith('obstacle')) {
+                   if (state.isInvulnerable === 0) {
+                      if (state.rings > 0) {
+                         // Lose Rings
+                         spawnParticles(p.x, p.y + 20, p.z, '#fbbf24', Math.min(state.rings, 15));
+                         state.rings = 0;
+                         state.isInvulnerable = 60;
+                         obj.dead = true; // destroy obstacle on hit
+                      } else {
+                         // Game Over
+                         setFinalScore(state.score);
+                         setGameState('gameover');
+                      }
+                   }
                 }
              }
           }
        }
     });
 
-    // Move Particles
     state.particles.forEach(pt => {
        pt.x += pt.vx;
        pt.y += pt.vy;
+       pt.z += pt.vz;
+       pt.y -= GRAVITY; // particles fall down
+       if (pt.y < 0) pt.y = 0;
        pt.life--;
     });
 
-    // Clean up arrays
-    state.ringObjects = state.ringObjects.filter(r => !r.markedForDeletion);
-    state.enemies = state.enemies.filter(e => !e.markedForDeletion);
+    state.objects = state.objects.filter(o => !o.dead);
     state.particles = state.particles.filter(pt => pt.life > 0);
 
     // --- DRAWING ---
     ctx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
 
-    // Draw Background/Ground
-    ctx.fillStyle = '#1a0000';
-    ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+    // Sky
+    ctx.fillStyle = '#0a0a1a';
+    ctx.fillRect(0, 0, CANVAS_WIDTH, HORIZON_Y);
+
+    // Horizon Glow
+    const gradient = ctx.createLinearGradient(0, HORIZON_Y - 50, 0, HORIZON_Y);
+    gradient.addColorStop(0, 'transparent');
+    gradient.addColorStop(1, 'rgba(229, 0, 0, 0.4)');
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, HORIZON_Y - 50, CANVAS_WIDTH, 50);
+
+    // Ground
+    ctx.fillStyle = '#050005';
+    ctx.fillRect(0, HORIZON_Y, CANVAS_WIDTH, CANVAS_HEIGHT - HORIZON_Y);
+
+    // Grid Lines (Ground moving effect)
+    ctx.strokeStyle = '#e50000';
+    ctx.lineWidth = 1;
+    // Vertical Lane Dividers
+    [-1.5, -0.5, 0.5, 1.5].forEach(lx => {
+       const top = project(lx * LANE_WIDTH, 0, 2000);
+       const bot = project(lx * LANE_WIDTH, 0, 10);
+       if (top && bot) {
+          ctx.beginPath();
+          ctx.moveTo(top.sx, top.sy);
+          ctx.lineTo(bot.sx, bot.sy);
+          ctx.stroke();
+       }
+    });
+
+    // Horizontal moving lines
+    for(let z = (state.frames * state.speed) % 200; z < 2000; z += 200) {
+       const left = project(-2 * LANE_WIDTH, 0, z);
+       const right = project(2 * LANE_WIDTH, 0, z);
+       if (left && right) {
+          ctx.beginPath();
+          ctx.moveTo(left.sx, left.sy);
+          ctx.lineTo(right.sx, right.sy);
+          ctx.stroke();
+       }
+    }
+
+    // --- Z-SORT RENDERABLES ---
+    const renderables = [
+       ...state.objects,
+       ...state.particles.map(pt => ({ ...pt, type: 'particle' })),
+       { type: 'player', ...p }
+    ];
+    renderables.sort((a,b) => b.z - a.z);
+
+    renderables.forEach(obj => {
+       const pProj = project(obj.x, obj.y, obj.z);
+       if (!pProj) return;
+       
+       const sw = obj.w * pProj.scale;
+       const sh = obj.h * pProj.scale;
+       const drawX = pProj.sx - (sw / 2);
+       const drawY = pProj.sy - sh; // base is sy, top is sy - height
+
+       if (obj.type === 'ring') {
+          ctx.strokeStyle = '#fbbf24';
+          ctx.lineWidth = 3 * pProj.scale;
+          ctx.beginPath();
+          // Make it spin by changing width
+          const spinW = sw * Math.abs(Math.sin(state.frames * 0.1));
+          ctx.ellipse(pProj.sx, pProj.sy - sh/2, Math.max(1, spinW/2), sh/2, 0, 0, Math.PI * 2);
+          ctx.stroke();
+       } 
+       else if (obj.type === 'obstacle' || obj.type === 'obstacle_low') {
+          // Obstacle Body
+          ctx.fillStyle = '#111';
+          ctx.fillRect(drawX, drawY, sw, sh);
+          ctx.strokeStyle = '#e50000';
+          ctx.lineWidth = 2 * pProj.scale;
+          ctx.strokeRect(drawX, drawY, sw, sh);
+          
+          // X pattern
+          ctx.beginPath();
+          ctx.moveTo(drawX, drawY);
+          ctx.lineTo(drawX + sw, drawY + sh);
+          ctx.moveTo(drawX + sw, drawY);
+          ctx.lineTo(drawX, drawY + sh);
+          ctx.stroke();
+       }
+       else if (obj.type === 'particle') {
+          ctx.fillStyle = obj.color;
+          const pw = 10 * pProj.scale;
+          ctx.fillRect(pProj.sx - pw/2, pProj.sy - pw/2, pw, pw);
+       }
+       else if (obj.type === 'player') {
+          if (state.isInvulnerable % 10 < 5) {
+             // Draw Player (Phantom Thief Silhouette)
+             ctx.fillStyle = '#ffffff';
+             ctx.fillRect(drawX, drawY, sw, sh);
+             
+             // Red Bandana
+             ctx.fillStyle = '#e50000';
+             ctx.fillRect(drawX + sw*0.1, drawY + sh*0.2, sw*0.8, sh*0.2);
+             
+             // Shadow
+             ctx.fillStyle = 'rgba(0,0,0,0.5)';
+             const shadowW = sw * 1.5;
+             const shadowH = shadowW * 0.3;
+             ctx.beginPath();
+             const groundProj = project(obj.x, 0, obj.z);
+             if (groundProj) {
+                ctx.ellipse(groundProj.sx, groundProj.sy, shadowW/2, shadowH/2, 0, 0, Math.PI*2);
+                ctx.fill();
+             }
+          }
+       }
+    });
     
+    state.score++; // Auto increment score for surviving
+
+    // Draw HUD
     ctx.fillStyle = '#ffffff';
-    ctx.fillRect(0, GROUND_Y, CANVAS_WIDTH, CANVAS_HEIGHT - GROUND_Y);
-    ctx.fillStyle = '#000000';
-    ctx.fillRect(0, GROUND_Y + 5, CANVAS_WIDTH, 5);
-
-    // Draw Speed Lines (Mementos effect)
-    ctx.fillStyle = 'rgba(255,255,255,0.1)';
-    for(let i=0; i<3; i++) {
-       const lineX = ((state.frames * (state.speed/2)) + (i * 300)) % CANVAS_WIDTH;
-       ctx.fillRect(CANVAS_WIDTH - lineX, GROUND_Y + 15, 100, 2);
-    }
-
-    // Draw Player
-    if (state.isInvulnerable % 10 < 5) { // Flicker effect
-       ctx.fillStyle = '#ffffff';
-       ctx.fillRect(p.x, p.y, p.w, p.h);
-       ctx.lineWidth = 4;
-       ctx.strokeStyle = '#000000';
-       ctx.strokeRect(p.x, p.y, p.w, p.h);
-       // Bandana/Eye
-       ctx.fillStyle = '#e50000';
-       ctx.fillRect(p.x + p.w - 15, p.y + 10, 15, 10);
-    }
-
-    // Draw Enemies (Red Boxes with Spikes)
-    state.enemies.forEach(e => {
-       ctx.fillStyle = '#e50000';
-       ctx.fillRect(e.x, e.y, e.w, e.h);
-       ctx.strokeStyle = '#000000';
-       ctx.lineWidth = 2;
-       ctx.strokeRect(e.x, e.y, e.w, e.h);
-       // Spikes
-       ctx.fillStyle = '#000000';
-       ctx.beginPath();
-       ctx.moveTo(e.x + 5, e.y); ctx.lineTo(e.x + 15, e.y - 10); ctx.lineTo(e.x + 25, e.y);
-       ctx.fill();
-    });
-
-    // Draw Rings
-    ctx.strokeStyle = '#fbbf24'; // yellow-400
-    ctx.lineWidth = 4;
-    state.ringObjects.forEach(r => {
-       ctx.beginPath();
-       ctx.arc(r.x + r.w/2, r.y + r.h/2, r.w/2, 0, Math.PI * 2);
-       ctx.stroke();
-    });
-
-    // Draw Particles
-    state.particles.forEach(pt => {
-       ctx.fillStyle = pt.color;
-       ctx.fillRect(pt.x, pt.y, 4, 4);
-    });
-
-    // Draw UI HUD on Canvas
-    ctx.fillStyle = '#ffffff';
-    ctx.font = "900 24px 'Courier New'";
-    ctx.fillText(`SCORE: ${state.score}`, 20, 30);
+    ctx.font = "900 20px 'Courier New'";
+    ctx.textAlign = 'left';
+    ctx.fillText(`SCORE: ${Math.floor(state.score/10)}`, 20, 30);
     
     ctx.fillStyle = '#fbbf24';
     ctx.fillText(`RINGS: ${state.rings}`, 20, 60);
-    if (state.rings === 0 && gameState === 'playing') {
-       ctx.fillStyle = '#e50000';
-       ctx.font = "900 16px 'Courier New'";
-       ctx.fillText(`DANGER!`, 20, 80);
-    }
 
     if (gameState === 'playing') {
        requestRef.current = requestAnimationFrame(gameLoop);
@@ -308,29 +355,69 @@ export default function PhantomRunner({ onBack }) {
     return () => cancelAnimationFrame(requestRef.current);
   }, [gameState, gameLoop]);
 
+  // Keyboard Controls
   useEffect(() => {
     const handleKeyDown = (e) => {
-      if (e.code === 'Space') {
-        jump(e);
+      if (gameState === 'start' || gameState === 'gameover') {
+         if (e.code === 'Space' || e.code === 'Enter') {
+            e.preventDefault();
+            resetGame();
+            setGameState('playing');
+         }
+         return;
+      }
+      
+      if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
+        e.preventDefault();
+        jump();
+      } else if (e.code === 'ArrowLeft' || e.code === 'KeyA') {
+        e.preventDefault();
+        moveLeft();
+      } else if (e.code === 'ArrowRight' || e.code === 'KeyD') {
+        e.preventDefault();
+        moveRight();
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [jump]);
+  }, [gameState, jump, moveLeft, moveRight, resetGame]);
+
+  // Swipe Controls
+  const handleTouchStart = (e) => {
+     touchStartRef.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+  };
+
+  const handleTouchEnd = (e) => {
+     if (gameState === 'start' || gameState === 'gameover') {
+        resetGame();
+        setGameState('playing');
+        return;
+     }
+
+     const dx = e.changedTouches[0].clientX - touchStartRef.current.x;
+     const dy = e.changedTouches[0].clientY - touchStartRef.current.y;
+     
+     if (Math.abs(dx) > Math.abs(dy)) {
+        if (dx > 30) moveRight();
+        else if (dx < -30) moveLeft();
+     } else {
+        if (dy < -30) jump();
+     }
+  };
 
   // Initial draw
   useEffect(() => {
      if (gameState === 'start' && canvasRef.current) {
         const ctx = canvasRef.current.getContext('2d');
-        ctx.fillStyle = '#1a0000';
+        ctx.fillStyle = '#0a0a1a';
         ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(0, GROUND_Y, CANVAS_WIDTH, CANVAS_HEIGHT - GROUND_Y);
+        ctx.fillStyle = '#050005';
+        ctx.fillRect(0, HORIZON_Y, CANVAS_WIDTH, CANVAS_HEIGHT - HORIZON_Y);
      }
   }, [gameState]);
 
   return (
-    <div className="w-full flex flex-col items-center select-none">
+    <div className="w-full flex flex-col items-center select-none overflow-hidden touch-none">
       <div className="w-full flex justify-between items-start max-w-4xl mx-auto mb-4 px-4 pt-4">
         <button 
           onClick={onBack}
@@ -341,16 +428,22 @@ export default function PhantomRunner({ onBack }) {
       </div>
 
       <div 
-         className="w-[95%] max-w-4xl border-4 border-white shadow-[10px_10px_0_#e50000] relative z-10 mt-4 cursor-pointer" 
-         onPointerDown={jump}
-         style={{ touchAction: 'none' }}
+         className="w-[95%] max-w-4xl border-4 border-white shadow-[10px_10px_0_#e50000] relative z-10 mt-4 cursor-pointer overflow-hidden touch-none" 
+         onTouchStart={handleTouchStart}
+         onTouchEnd={handleTouchEnd}
+         onMouseDown={(e) => {
+            if (gameState === 'start' || gameState === 'gameover') {
+               resetGame();
+               setGameState('playing');
+            }
+         }}
       >
         <div className="absolute -top-6 left-2 md:-top-4 md:-left-4 bg-white text-black font-black text-xs md:text-xl px-2 md:px-4 py-1 border-2 md:border-4 border-black transform -rotate-6 z-20 whitespace-nowrap shadow-lg">
-          PHANTOM RUNNER
+          PHANTOM RUNNER (3D)
         </div>
 
         {/* Canvas Game Area */}
-        <div className="w-full relative aspect-[8/3] bg-black overflow-hidden">
+        <div className="w-full relative aspect-[16/9] bg-black overflow-hidden">
            <canvas 
              ref={canvasRef}
              width={CANVAS_WIDTH}
@@ -361,22 +454,21 @@ export default function PhantomRunner({ onBack }) {
            {/* UI Overlays */}
            {gameState === 'start' && (
              <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/60 z-20 backdrop-blur-sm">
-               <p className="text-[#e50000] font-black text-xl md:text-3xl mb-4 transform -skew-x-6 text-center shadow-black drop-shadow-xl">
-                  COLLECT RINGS.<br/>STOMP ENEMIES.
+               <p className="text-[#e50000] font-black text-2xl md:text-4xl mb-4 transform -skew-x-6 text-center shadow-black drop-shadow-xl">
+                  COLLECT RINGS.<br/>SWIPE TO DODGE.
                </p>
-               <p className="text-white font-black text-lg md:text-2xl animate-pulse">TAP OR SPACE TO JUMP</p>
+               <p className="text-white font-black text-lg md:text-2xl animate-pulse text-center">TAP OR PRESS SPACE<br/>TO START</p>
              </div>
            )}
 
            {gameState === 'gameover' && (
              <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/80 z-20">
                <p className="text-[#e50000] font-black text-4xl md:text-6xl italic mb-2 transform -skew-x-12 drop-shadow-2xl">AMBUSHED!</p>
-               <p className="text-white font-bold mb-6 text-xl md:text-3xl">Final Score: {finalScore}</p>
+               <p className="text-white font-bold mb-6 text-xl md:text-3xl">Final Score: {Math.floor(finalScore/10)}</p>
                <button 
-                 onClick={jump}
                  className="bg-white text-black px-8 py-3 font-black text-xl italic border-4 border-black shadow-[4px_4px_0_#e50000] hover:bg-[#e50000] hover:text-white transition-colors hover:translate-y-1 hover:shadow-none"
                >
-                 RETRY
+                 TAP TO RETRY
                </button>
              </div>
            )}
@@ -385,9 +477,9 @@ export default function PhantomRunner({ onBack }) {
       
       <div className="max-w-2xl text-center mt-8 text-blue-200 text-sm md:text-base font-serif px-4">
          <p className="font-bold text-yellow-400 mb-2">HOW TO PLAY</p>
-         <p>Tap the screen or press SPACE to jump.</p>
-         <p>Collect <span className="text-yellow-400 font-bold">Rings</span> to protect yourself. If you hit an obstacle with Rings, you lose them but survive.</p>
-         <p>Jump <span className="text-white font-bold italic">ON TOP</span> of enemies to destroy them for extra points!</p>
+         <p className="mb-2"><strong>Keyboard:</strong> Left/Right Arrows to dodge, Up Arrow/Space to jump.</p>
+         <p className="mb-2"><strong>Mobile:</strong> Swipe Left/Right to dodge, Swipe Up to jump.</p>
+         <p>Collect <span className="text-yellow-400 font-bold">Rings</span> to protect yourself. Avoid the glowing red boxes!</p>
       </div>
     </div>
   );
