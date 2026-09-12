@@ -201,20 +201,20 @@ export default function PersonaChess({ onBack }) {
         <div className="flex-1 w-full flex items-center justify-center relative perspective-[1200px] mb-8">
            
            {/* 3D Board Container */}
-           <motion.div 
-             className="relative border-4 md:border-8 border-black bg-[#222] p-1 shadow-[10px_10px_0_rgba(229,0,0,0.8)] z-10"
-             animate={{ 
-                rotateX: 45, 
-                rotateZ: game.turn() === 'w' ? -15 : 165 
+           <div 
+             className="relative border-4 md:border-8 border-black bg-[#222] p-1 shadow-[10px_10px_0_rgba(229,0,0,0.8)] z-10 transition-transform duration-700 ease-in-out"
+             style={{ 
+                transformStyle: 'preserve-3d',
+                transform: `rotateX(45deg) rotateZ(${game.turn() === 'w' ? -15 : 165}deg)`
              }}
-             transition={{ duration: 0.8, ease: "easeInOut" }}
-             style={{ transformStyle: 'preserve-3d' }}
            >
               {/* Ransomware Coordinates (Cols) */}
               <div className="absolute -top-8 left-0 w-full flex justify-around px-2 z-0 pointer-events-none">
                  {['A','B','C','D','E','F','G','H'].map((col, i) => (
                     <span key={col} className={`font-black text-sm md:text-xl px-1 md:px-2 py-0 md:py-1 transform ${i % 2 === 0 ? 'bg-white text-black rotate-6' : 'bg-[#e50000] text-white -rotate-6'} border-2 border-black shadow-[2px_2px_0_black]`}>
-                       {col}
+                       <div className="transition-transform duration-700 ease-in-out" style={{ transform: `rotateZ(${game.turn() === 'w' ? 0 : 180}deg)` }}>
+                          {col}
+                       </div>
                     </span>
                  ))}
               </div>
@@ -223,7 +223,9 @@ export default function PersonaChess({ onBack }) {
               <div className="absolute -left-8 top-0 h-full flex flex-col justify-around py-2 z-0 pointer-events-none">
                  {[8,7,6,5,4,3,2,1].map((row, i) => (
                     <span key={row} className={`font-black text-sm md:text-xl px-1 md:px-2 py-0 md:py-1 transform ${i % 2 !== 0 ? 'bg-black text-white rotate-3' : 'bg-white text-black -rotate-12'} border-2 border-black shadow-[2px_2px_0_#e50000]`}>
-                       {row}
+                       <div className="transition-transform duration-700 ease-in-out" style={{ transform: `rotateZ(${game.turn() === 'w' ? 0 : 180}deg)` }}>
+                          {row}
+                       </div>
                     </span>
                  ))}
               </div>
@@ -292,24 +294,30 @@ export default function PersonaChess({ onBack }) {
 
                              {/* Piece */}
                              {piece && (
-                                <motion.div 
-                                  initial={{ scale: 0.8, opacity: 0 }}
-                                  animate={{ 
-                                     scale: 1, 
-                                     opacity: 1, 
-                                     rotateZ: game.turn() === 'w' ? 15 : -165, 
-                                     rotateX: -45, 
-                                     y: -10 
-                                  }}
-                                  transition={{ duration: 0.8, ease: "easeInOut" }}
-                                  className={`text-[8vmin] md:text-5xl pointer-events-none ${piece.color === 'w' ? 'text-white' : 'text-black'} z-20`}
-                                  style={{
-                                     transformOrigin: 'bottom center',
-                                     textShadow: get3DShadow(piece.color === 'w')
-                                  }}
+                                <div 
+                                   className="transition-transform duration-700 ease-in-out z-20 pointer-events-none absolute inset-0 flex items-center justify-center"
+                                   style={{ 
+                                      transformStyle: 'preserve-3d',
+                                      transform: `rotateZ(${game.turn() === 'w' ? 15 : -165}deg)`
+                                   }}
                                 >
-                                   {PIECE_SYMBOLS[piece.type]}
-                                </motion.div>
+                                   <motion.div 
+                                     initial={{ scale: 0.8, opacity: 0 }}
+                                     animate={{ 
+                                        scale: 1, 
+                                        opacity: 1, 
+                                        rotateX: -45, 
+                                        y: -10 
+                                     }}
+                                     className={`text-[8vmin] md:text-5xl pointer-events-none ${piece.color === 'w' ? 'text-white' : 'text-black'}`}
+                                     style={{
+                                        transformOrigin: 'bottom center',
+                                        textShadow: get3DShadow(piece.color === 'w')
+                                     }}
+                                   >
+                                      {PIECE_SYMBOLS[piece.type]}
+                                   </motion.div>
+                                </div>
                              )}
                           </div>
                        );
@@ -320,7 +328,7 @@ export default function PersonaChess({ onBack }) {
               {/* Decorator borders */}
               <div className="absolute -top-2 -left-2 md:-top-4 md:-left-4 w-4 h-4 md:w-8 md:h-8 bg-black border border-white" style={{ transform: 'translateZ(1px)' }}></div>
               <div className="absolute -bottom-2 -right-2 md:-bottom-4 md:-right-4 w-4 h-4 md:w-8 md:h-8 bg-[#e50000] border border-black" style={{ transform: 'translateZ(1px)' }}></div>
-           </motion.div>
+           </div>
            
            <button 
               onClick={resetGame}
