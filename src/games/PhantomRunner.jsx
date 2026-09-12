@@ -335,38 +335,68 @@ export default function PhantomRunner({ onBack }) {
     }
 
     // --- DYNAMIC CURVE CALCULATION ---
-    // Track meanders left and right over time
     const currentCurve = Math.sin(state.frames * 0.005) * 400 + Math.sin(state.frames * 0.002) * 600;
 
+    // --- CAMERA TILT (BANKING) ---
+    // Smoothly calculate player X offset for tilt
+    const tiltAngle = (currentCurve * 0.0001) + (p.x * 0.0002);
+    
     // --- DRAWING ---
     ctx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
 
-    // Sky parallax background based on curve
+    ctx.save();
+    // Move to center horizon for rotation
+    ctx.translate(CANVAS_WIDTH / 2, HORIZON_Y);
+    ctx.rotate(tiltAngle);
+    ctx.translate(-CANVAS_WIDTH / 2, -HORIZON_Y);
+
+    // Sky parallax background
     const skyOffset = (currentCurve * 0.1) % CANVAS_WIDTH;
     ctx.fillStyle = '#0a0a1a';
-    ctx.fillRect(0, 0, CANVAS_WIDTH, HORIZON_Y);
+    ctx.fillRect(-200, -200, CANVAS_WIDTH + 400, HORIZON_Y + 200);
     
-    // Draw some simple stars/city lights in sky
+    // City Skyline (Procedural)
     ctx.fillStyle = '#e50000';
-    for(let i=0; i<10; i++) {
-       const lx = (i * 100 - skyOffset + CANVAS_WIDTH) % CANVAS_WIDTH;
-       ctx.fillRect(lx, HORIZON_Y - 20 - (i*10), 2, 2);
+    ctx.beginPath();
+    ctx.moveTo(-200, HORIZON_Y);
+    for (let x = -200; x < CANVAS_WIDTH + 400; x += 40) {
+       const buildingH = 20 + Math.abs(Math.sin(x * 0.01 + skyOffset)) * 40 + Math.abs(Math.cos(x * 0.05)) * 30;
+       ctx.lineTo(x, HORIZON_Y - buildingH);
+       ctx.lineTo(x + 30, HORIZON_Y - buildingH);
+    }
+    ctx.lineTo(CANVAS_WIDTH + 400, HORIZON_Y);
+    ctx.fill();
+
+    // Speed Lines (Pop Art Racing effect)
+    if (state.speed > 15 && !isPaused) {
+       ctx.strokeStyle = 'rgba(255, 255, 255, 0.3)';
+       ctx.beginPath();
+       for(let i=0; i<8; i++) {
+          const angle = (Math.PI * 2) * Math.random();
+          const dist = 50 + Math.random() * 200;
+          const len = 100 + Math.random() * 300;
+          ctx.moveTo((CANVAS_WIDTH/2) + Math.cos(angle)*dist, HORIZON_Y + Math.sin(angle)*dist);
+          ctx.lineTo((CANVAS_WIDTH/2) + Math.cos(angle)*(dist+len), HORIZON_Y + Math.sin(angle)*(dist+len));
+       }
+       ctx.stroke();
     }
 
     // Glow at horizon
     const gradient = ctx.createLinearGradient(0, HORIZON_Y - 50, 0, HORIZON_Y);
     gradient.addColorStop(0, 'transparent');
-    gradient.addColorStop(1, 'rgba(229, 0, 0, 0.4)');
+    gradient.addColorStop(1, 'rgba(229, 0, 0, 0.6)');
     ctx.fillStyle = gradient;
-    ctx.fillRect(0, HORIZON_Y - 50, CANVAS_WIDTH, 50);
+    ctx.fillRect(-200, HORIZON_Y - 50, CANVAS_WIDTH + 400, 50);
 
     // Ground
     ctx.fillStyle = '#050005';
-    ctx.fillRect(0, HORIZON_Y, CANVAS_WIDTH, CANVAS_HEIGHT - HORIZON_Y);
+    ctx.fillRect(-200, HORIZON_Y, CANVAS_WIDTH + 400, CANVAS_HEIGHT + 200);
 
     // Draw Curved Lanes
     ctx.strokeStyle = '#e50000';
-    ctx.lineWidth = 1;
+    ctx.lineWidth = 2;
+    ctx.shadowBlur = 10;
+    ctx.shadowColor = '#e50000';
     [-1.5, -0.5, 0.5, 1.5].forEach(lx => {
        ctx.beginPath();
        let first = true;
@@ -379,8 +409,11 @@ export default function PhantomRunner({ onBack }) {
        }
        ctx.stroke();
     });
+    ctx.shadowBlur = 0; // reset
 
-    // Horizontal Track Lines (Moving towards camera)
+    // Horizontal Track Lines
+    ctx.strokeStyle = 'rgba(229, 0, 0, 0.5)';
+    ctx.lineWidth = 1;
     for(let z = (state.frames * state.speed) % 200; z < 3500; z += 200) {
        const left = project(-2 * LANE_WIDTH, 0, z, currentCurve);
        const right = project(2 * LANE_WIDTH, 0, z, currentCurve);
@@ -409,12 +442,15 @@ export default function PhantomRunner({ onBack }) {
        const drawY = pProj.sy - sh;
 
        if (obj.type === 'ring') {
+          ctx.shadowBlur = 15;
+          ctx.shadowColor = '#fbbf24';
           ctx.strokeStyle = '#fbbf24';
-          ctx.lineWidth = Math.max(1, 3 * pProj.scale);
+          ctx.lineWidth = Math.max(1, 4 * pProj.scale);
           ctx.beginPath();
           const spinW = sw * Math.abs(Math.sin(state.frames * 0.1));
           ctx.ellipse(pProj.sx, pProj.sy - sh/2, Math.max(1, spinW/2), sh/2, 0, 0, Math.PI * 2);
           ctx.stroke();
+          ctx.shadowBlur = 0;
        } 
        else if (obj.type === 'train') {
           const backProj = project(obj.x, obj.y, obj.z + obj.length, currentCurve);
@@ -442,10 +478,14 @@ export default function PhantomRunner({ onBack }) {
           ctx.lineWidth = Math.max(1, 2 * pProj.scale);
           ctx.strokeRect(drawX, drawY, sw, sh);
 
+          // Headlights with Glow
+          ctx.shadowBlur = 20;
+          ctx.shadowColor = '#ffff00';
           ctx.fillStyle = '#ffff00';
           const lampS = 10 * pProj.scale;
           ctx.fillRect(drawX + sw*0.1, drawY + sh*0.7, lampS, lampS);
           ctx.fillRect(drawX + sw*0.9 - lampS, drawY + sh*0.7, lampS, lampS);
+          ctx.shadowBlur = 0;
           
           ctx.fillStyle = '#000000';
           ctx.fillRect(drawX + sw*0.1, drawY + sh*0.1, sw*0.8, sh*0.4);
@@ -453,6 +493,10 @@ export default function PhantomRunner({ onBack }) {
        else if (obj.type === 'barrier_low' || obj.type === 'barrier_high') {
           ctx.fillStyle = '#111';
           ctx.fillRect(drawX, drawY, sw, sh);
+          
+          // Neon outline
+          ctx.shadowBlur = 5;
+          ctx.shadowColor = '#e50000';
           ctx.strokeStyle = '#e50000';
           ctx.lineWidth = Math.max(1, 2 * pProj.scale);
           ctx.strokeRect(drawX, drawY, sw, sh);
@@ -463,6 +507,7 @@ export default function PhantomRunner({ onBack }) {
           ctx.moveTo(drawX + sw, drawY);
           ctx.lineTo(drawX, drawY + sh);
           ctx.stroke();
+          ctx.shadowBlur = 0;
 
           if (obj.type === 'barrier_high') {
              ctx.fillStyle = '#444';
@@ -471,16 +516,21 @@ export default function PhantomRunner({ onBack }) {
           }
        }
        else if (obj.type === 'particle') {
+          ctx.shadowBlur = 10;
+          ctx.shadowColor = obj.color;
           ctx.fillStyle = obj.color;
           const pw = Math.max(1, 10 * pProj.scale);
           ctx.fillRect(pProj.sx - pw/2, pProj.sy - pw/2, pw, pw);
+          ctx.shadowBlur = 0;
        }
        else if (obj.type === 'player') {
           drawStylizedPlayer(ctx, pProj, state);
        }
     });
     
-    // Draw HUD
+    ctx.restore(); // Restore camera tilt
+
+    // Draw HUD (Fixed to screen, outside of tilt restore)
     ctx.fillStyle = '#ffffff';
     ctx.font = "900 20px 'Courier New'";
     ctx.textAlign = 'left';
