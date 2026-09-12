@@ -4,6 +4,7 @@ import AllOutAttack from '../games/AllOutAttack';
 import PhantomRunner from '../games/PhantomRunner';
 import PhantomRacing from '../games/PhantomRacing';
 import PhantomTetris from '../games/PhantomTetris';
+import VelvetDuel from '../games/VelvetDuel';
 
 export default function MetaverseMode() {
   const [activeGame, setActiveGame] = useState(null); // 'all-out', 'runner', etc.
@@ -58,9 +59,10 @@ export default function MetaverseMode() {
       id: 'cards',
       title: 'VELVET DUEL',
       subtitle: 'CARD BATTLE',
-      desc: 'Card battle minigame.',
-      color: 'bg-purple-600',
-      status: 'COMING SOON'
+      desc: 'A clash of fate.',
+      color: 'bg-blue-800',
+      status: 'AVAILABLE',
+      component: <VelvetDuel onBack={() => setActiveGame(null)} />
     }
   ];
 
