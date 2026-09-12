@@ -155,8 +155,10 @@ export default function PersonaChess({ onBack }) {
   const board = game.board();
 
   return (
-    <div className="w-full flex flex-col items-center select-none overflow-hidden touch-none relative min-h-screen pb-10 bg-[#111]">
-      <div className="w-full flex justify-between items-start max-w-4xl mx-auto mb-2 px-4 pt-4 relative z-20">
+    <div className="w-full h-[100dvh] flex flex-col items-center select-none overflow-hidden touch-none relative bg-[#111]">
+      
+      {/* RETREAT BUTTON (Absolute Top Left) */}
+      <div className="absolute top-4 left-4 z-50">
         <button 
           onClick={onBack}
           className="bg-white text-black px-4 py-1 font-black italic border-2 border-black transform -skew-x-12 shadow-[4px_4px_0_black] hover:bg-[#e50000] hover:text-white transition-colors"
@@ -165,65 +167,67 @@ export default function PersonaChess({ onBack }) {
         </button>
       </div>
 
-      <div className="w-[95%] max-w-2xl relative z-10 flex flex-col items-center flex-1 mt-4">
+      <div className="w-[95%] max-w-2xl relative z-10 flex flex-col items-center h-full pt-16 pb-4">
         
         {/* HEADER */}
-        <div className="w-full bg-[#e50000] border-4 border-black p-4 shadow-[8px_8px_0_white] transform -skew-x-2 mb-2 flex justify-between items-center">
+        <div className="w-full bg-[#e50000] border-4 border-black p-2 md:p-4 shadow-[4px_4px_0_white] transform -skew-x-2 mb-2 flex justify-between items-center z-20">
            <div>
-              <h1 className="text-3xl font-black italic text-white drop-shadow-[2px_2px_0_black]">ROYAL GAME</h1>
-              <p className="text-black font-bold text-xs md:text-sm">Persona Chess</p>
+              <h1 className="text-xl md:text-3xl font-black italic text-white drop-shadow-[2px_2px_0_black]">ROYAL GAME</h1>
+              <p className="text-black font-bold text-[10px] md:text-sm">Persona Chess</p>
            </div>
            
-           <div className={`px-2 md:px-4 py-1 md:py-2 font-black italic text-sm md:text-xl border-2 border-black ${game.turn() === 'w' ? 'bg-white text-black' : 'bg-black text-white'}`}>
-              {game.turn() === 'w' ? 'WHITE TURN' : isThinking ? 'SHADOW THINKING...' : 'BLACK TURN'}
+           <div className={`px-2 md:px-4 py-1 md:py-2 font-black italic text-xs md:text-xl border-2 border-black ${game.turn() === 'w' ? 'bg-white text-black' : 'bg-black text-white'}`}>
+              {game.turn() === 'w' ? 'WHITE TURN' : isThinking ? 'THINKING...' : 'BLACK TURN'}
            </div>
         </div>
 
         {/* GAME MODE SELECTOR */}
-        <div className="flex flex-wrap justify-center gap-2 mb-6 mt-2">
-           <button onClick={() => { setGameMode('2p'); resetGame(); }} className={`px-4 py-1 font-black italic border-2 border-black transform -skew-x-6 text-sm ${gameMode === '2p' ? 'bg-yellow-400 text-black shadow-[3px_3px_0_white]' : 'bg-gray-800 text-white'}`}>
+        <div className="flex flex-wrap justify-center gap-1 md:gap-2 mb-4 md:mb-6 mt-1 z-20">
+           <button onClick={() => { setGameMode('2p'); resetGame(); }} className={`px-2 md:px-4 py-1 font-black italic border-2 border-black transform -skew-x-6 text-[10px] md:text-sm ${gameMode === '2p' ? 'bg-yellow-400 text-black shadow-[2px_2px_0_white]' : 'bg-gray-800 text-white'}`}>
               LOCAL 2P
            </button>
-           <button onClick={() => { setGameMode('easy'); resetGame(); }} className={`px-4 py-1 font-black italic border-2 border-black transform -skew-x-6 text-sm ${gameMode === 'easy' ? 'bg-green-400 text-black shadow-[3px_3px_0_white]' : 'bg-gray-800 text-white'}`}>
-              VS SHADOW (EASY)
+           <button onClick={() => { setGameMode('easy'); resetGame(); }} className={`px-2 md:px-4 py-1 font-black italic border-2 border-black transform -skew-x-6 text-[10px] md:text-sm ${gameMode === 'easy' ? 'bg-green-400 text-black shadow-[2px_2px_0_white]' : 'bg-gray-800 text-white'}`}>
+              VS SHADOW
            </button>
-           <button onClick={() => { setGameMode('normal'); resetGame(); }} className={`px-4 py-1 font-black italic border-2 border-black transform -skew-x-6 text-sm ${gameMode === 'normal' ? 'bg-blue-400 text-black shadow-[3px_3px_0_white]' : 'bg-gray-800 text-white'}`}>
-              VS AKECHI (NORMAL)
+           <button onClick={() => { setGameMode('normal'); resetGame(); }} className={`px-2 md:px-4 py-1 font-black italic border-2 border-black transform -skew-x-6 text-[10px] md:text-sm ${gameMode === 'normal' ? 'bg-blue-400 text-black shadow-[2px_2px_0_white]' : 'bg-gray-800 text-white'}`}>
+              VS AKECHI
            </button>
-           <button onClick={() => { setGameMode('hard'); resetGame(); }} className={`px-4 py-1 font-black italic border-2 border-black transform -skew-x-6 text-sm ${gameMode === 'hard' ? 'bg-[#e50000] text-white shadow-[3px_3px_0_white]' : 'bg-gray-800 text-white'}`}>
-              VS TWINS (HARD)
+           <button onClick={() => { setGameMode('hard'); resetGame(); }} className={`px-2 md:px-4 py-1 font-black italic border-2 border-black transform -skew-x-6 text-[10px] md:text-sm ${gameMode === 'hard' ? 'bg-[#e50000] text-white shadow-[2px_2px_0_white]' : 'bg-gray-800 text-white'}`}>
+              VS TWINS
            </button>
         </div>
 
-        {/* CHESS BOARD WRAPPER */}
-        <div className="relative mt-8 md:mt-12 perspective-[1200px] mb-12">
+        {/* CHESS BOARD WRAPPER (Flexible Box to take remaining space) */}
+        <div className="flex-1 w-full flex items-center justify-center relative perspective-[1200px] mb-8">
            
            {/* Ransomware Coordinates (Cols) */}
-           <div className="absolute -top-10 left-0 w-full flex justify-around px-4 z-20">
+           <div className="absolute top-0 left-0 w-full flex justify-around px-4 z-0 pointer-events-none">
               {['A','B','C','D','E','F','G','H'].map((col, i) => (
-                 <span key={col} className={`font-black text-xl md:text-2xl px-2 py-1 transform ${i % 2 === 0 ? 'bg-white text-black rotate-6' : 'bg-[#e50000] text-white -rotate-6'} border-2 border-black shadow-[2px_2px_0_black]`}>
+                 <span key={col} className={`font-black text-sm md:text-2xl px-1 md:px-2 py-0 md:py-1 transform ${i % 2 === 0 ? 'bg-white text-black rotate-6' : 'bg-[#e50000] text-white -rotate-6'} border-2 border-black shadow-[2px_2px_0_black]`}>
                     {col}
                  </span>
               ))}
            </div>
            
            {/* Ransomware Coordinates (Rows) */}
-           <div className="absolute -left-12 top-0 h-full flex flex-col justify-around py-4 z-20">
+           <div className="absolute left-0 top-0 h-full flex flex-col justify-around py-4 z-0 pointer-events-none">
               {[8,7,6,5,4,3,2,1].map((row, i) => (
-                 <span key={row} className={`font-black text-xl md:text-2xl px-2 py-1 transform ${i % 2 !== 0 ? 'bg-black text-white rotate-3' : 'bg-white text-black -rotate-12'} border-2 border-black shadow-[2px_2px_0_#e50000]`}>
+                 <span key={row} className={`font-black text-sm md:text-2xl px-1 md:px-2 py-0 md:py-1 transform ${i % 2 !== 0 ? 'bg-black text-white rotate-3' : 'bg-white text-black -rotate-12'} border-2 border-black shadow-[2px_2px_0_#e50000]`}>
                     {row}
                  </span>
               ))}
            </div>
 
+           {/* 3D Board Container */}
            <div 
-             className="relative border-8 border-black bg-[#222] p-2 transition-transform duration-500 ease-in-out shadow-[20px_20px_0_rgba(229,0,0,0.8)]"
+             className="relative border-4 md:border-8 border-black bg-[#222] p-1 transition-transform duration-500 ease-in-out shadow-[10px_10px_0_rgba(229,0,0,0.8)] z-10"
              style={{
                 transformStyle: 'preserve-3d',
-                transform: 'rotateX(50deg) rotateZ(-20deg)',
+                transform: 'rotateX(45deg) rotateZ(-15deg)',
              }}
            >
-              <div className="grid grid-cols-8 grid-rows-8 w-[320px] h-[320px] md:w-[480px] md:h-[480px]">
+              {/* Aspect Square Grid that scales with viewport vmin */}
+              <div className="grid grid-cols-8 grid-rows-8 w-[70vmin] max-w-[450px] aspect-square">
                  {board.map((row, rowIndex) => (
                     row.map((piece, colIndex) => {
                        const isLightSquare = (rowIndex + colIndex) % 2 === 0;
@@ -235,7 +239,7 @@ export default function PersonaChess({ onBack }) {
                        let bgColor = isLightSquare ? 'bg-[#ffcccc]' : 'bg-[#a30000]';
                        let zIndex = 1;
                        if (isSelected) {
-                          bgColor = 'bg-yellow-400 border-4 border-white';
+                          bgColor = 'bg-yellow-400 border-2 border-white';
                           zIndex = 10;
                        }
                        if (isKingInCheck) {
@@ -248,29 +252,27 @@ export default function PersonaChess({ onBack }) {
                        return (
                           <div 
                             key={squareId}
-                            onClick={() => handleSquareClick(squareId)}
+                            onPointerDown={() => handleSquareClick(squareId)}
                             className={`relative flex items-center justify-center cursor-pointer ${bgColor} transition-colors border-[1px] border-black/20 hover:bg-white`}
                             style={{ transformStyle: 'preserve-3d', zIndex }}
                           >
                              {/* Valid Move Indicator (Capture) */}
                              {isValideMove && piece && (
-                                <div className="absolute inset-0 m-auto w-[90%] h-[90%] border-4 border-yellow-400 z-0"></div>
+                                <div className="absolute inset-0 m-auto w-[90%] h-[90%] border-4 border-yellow-400 z-0 pointer-events-none"></div>
                              )}
 
                              {/* Valid Move Indicator (Empty) */}
                              {isValideMove && !piece && (
-                                <div className="absolute inset-0 m-auto w-4 h-4 md:w-6 md:h-6 bg-black rounded-full opacity-30 z-0 shadow-[0_0_10px_black]"></div>
+                                <div className="absolute inset-0 m-auto w-3 h-3 md:w-5 md:h-5 bg-black rounded-full opacity-30 z-0 shadow-[0_0_10px_black] pointer-events-none"></div>
                              )}
 
                              {/* Piece */}
                              {piece && (
                                 <motion.div 
-                                  initial={{ scale: 0.8, opacity: 0, z: 0 }}
-                                  animate={{ scale: 1, opacity: 1, z: 20 }}
-                                  className={`text-5xl md:text-7xl cursor-grab active:cursor-grabbing ${piece.color === 'w' ? 'text-white' : 'text-black'} drop-shadow-[-5px_10px_2px_rgba(0,0,0,0.6)] z-20`}
+                                  initial={{ scale: 0.8, opacity: 0 }}
+                                  animate={{ scale: 1, opacity: 1, rotateZ: 15, rotateX: -45 }}
+                                  className={`text-[8vmin] md:text-5xl pointer-events-none ${piece.color === 'w' ? 'text-white' : 'text-black'} drop-shadow-[-3px_6px_1px_rgba(0,0,0,0.6)] z-20`}
                                   style={{
-                                     // Counter-transform so pieces stand up vertically relative to the screen!
-                                     transform: 'rotateZ(20deg) rotateX(-50deg)',
                                      transformOrigin: 'bottom center'
                                   }}
                                 >
@@ -284,17 +286,17 @@ export default function PersonaChess({ onBack }) {
               </div>
               
               {/* Decorator borders */}
-              <div className="absolute -top-4 -left-4 w-8 h-8 bg-black border border-white" style={{ transform: 'translateZ(1px)' }}></div>
-              <div className="absolute -bottom-4 -right-4 w-8 h-8 bg-[#e50000] border border-black" style={{ transform: 'translateZ(1px)' }}></div>
+              <div className="absolute -top-2 -left-2 md:-top-4 md:-left-4 w-4 h-4 md:w-8 md:h-8 bg-black border border-white" style={{ transform: 'translateZ(1px)' }}></div>
+              <div className="absolute -bottom-2 -right-2 md:-bottom-4 md:-right-4 w-4 h-4 md:w-8 md:h-8 bg-[#e50000] border border-black" style={{ transform: 'translateZ(1px)' }}></div>
            </div>
+           
+           <button 
+              onClick={resetGame}
+              className="absolute -bottom-8 bg-white text-black px-6 py-2 font-black italic border-4 border-black hover:bg-black hover:text-white transition-colors shadow-[4px_4px_0_#e50000] transform skew-x-12 z-30 text-sm md:text-base"
+           >
+              RESET BOARD
+           </button>
         </div>
-
-        <button 
-           onClick={resetGame}
-           className="mt-10 bg-white text-black px-8 py-3 font-black italic border-4 border-black hover:bg-black hover:text-white transition-colors shadow-[4px_4px_0_#e50000] transform skew-x-12"
-        >
-           RESET BOARD
-        </button>
 
         {/* CHECK CUT-IN */}
         <AnimatePresence>
@@ -306,7 +308,7 @@ export default function PersonaChess({ onBack }) {
                  className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 z-50 pointer-events-none"
               >
                  <div className="bg-[#e50000] text-white px-8 py-4 font-black italic text-6xl md:text-8xl border-8 border-black shadow-[10px_10px_0_white] transform -skew-x-12">
-                    CHECK!
+                    HOLD UP!
                  </div>
               </motion.div>
            )}
@@ -320,18 +322,18 @@ export default function PersonaChess({ onBack }) {
                  animate={{ opacity: 1 }}
                  className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm px-4"
               >
-                 <div className="absolute inset-0 bg-[repeating-linear-gradient(45deg,transparent,transparent_20px,rgba(229,0,0,0.1)_20px,rgba(229,0,0,0.1)_40px)] z-0"></div>
+                 <div className="absolute inset-0 bg-[repeating-linear-gradient(45deg,transparent,transparent_20px,rgba(229,0,0,0.1)_20px,rgba(229,0,0,0.1)_40px)] z-0 pointer-events-none"></div>
                  
                  <motion.div 
                    initial={{ scale: 0.5, y: 100, rotate: -5 }}
                    animate={{ scale: 1, y: 0, rotate: -2 }}
                    className="bg-white text-black p-8 md:p-12 border-8 border-black shadow-[20px_20px_0_#e50000] flex flex-col items-center max-w-lg text-center z-10"
                  >
-                    <h2 className="text-5xl md:text-7xl font-black italic mb-2 mt-4 tracking-tighter text-black uppercase">
-                       {game.isCheckmate() ? 'CHECKMATE!' : 'DRAW!'}
+                    <h2 className="text-5xl md:text-7xl font-black italic mb-2 mt-4 tracking-tighter text-[#e50000] uppercase drop-shadow-[2px_2px_0_black]">
+                       {game.isCheckmate() ? 'THE SHOW IS OVER!' : 'DRAW!'}
                     </h2>
                     
-                    <div className="w-full h-2 bg-[#e50000] mb-6"></div>
+                    <div className="w-full h-2 bg-black mb-6"></div>
 
                     {game.isCheckmate() && (
                        <p className="text-black font-bold text-xl mb-8 italic">
