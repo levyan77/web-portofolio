@@ -427,12 +427,20 @@ export default function AllOutAttack({ onBack }) {
                    <div className="text-red-600">POW: {stats.power}</div>
                 </div>
 
-                <button 
-                  onClick={resetGame}
-                  className="bg-[#e50000] text-white text-3xl font-black italic px-10 py-4 hover:bg-black transition-colors border-4 border-black shadow-[6px_6px_0_black] transform skew-x-[-10deg] hover:translate-y-1 hover:shadow-[2px_2px_0_black]"
-                >
-                  PLAY AGAIN
-                </button>
+                <div className="flex flex-col md:flex-row gap-4 w-full justify-center mt-2">
+                  <button 
+                    onClick={resetGame}
+                    className="flex-1 bg-[#e50000] text-white text-2xl font-black italic px-4 py-4 hover:bg-black transition-colors border-4 border-black shadow-[6px_6px_0_black] transform skew-x-[-10deg] hover:translate-y-1 hover:shadow-[2px_2px_0_black]"
+                  >
+                    PLAY AGAIN
+                  </button>
+                  <button 
+                    onClick={onBack}
+                    className="flex-1 bg-white text-black text-2xl font-black italic px-4 py-4 hover:bg-yellow-400 transition-colors border-4 border-black shadow-[6px_6px_0_black] transform skew-x-[-10deg] hover:translate-y-1 hover:shadow-[2px_2px_0_black]"
+                  >
+                    RETREAT
+                  </button>
+                </div>
              </motion.div>
            </motion.div>
         )}
