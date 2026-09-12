@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 
 const TOTAL_DAYS = 10;
-const TRACK_LENGTH = 3000; // Longer track for better simulation
+const TRACK_LENGTH = 3000;
 
 export default function AllOutAttack({ onBack }) { 
   const [gameState, setGameState] = useState('intro'); // intro, training, racing, result
@@ -61,10 +61,10 @@ export default function AllOutAttack({ onBack }) {
      setShowCutIn(false);
      setCommentary("AND THEY'RE OFF! The Palace Sprint begins!");
      setRunners([
-        { id: 'player', name: 'Joker (You)', stats: { ...stats }, staminaLeft: stats.stamina * 25, distance: 0, finished: false, isSpurting: false, color: '#e50000', symbol: 'J' },
-        { id: 'shadow_a', name: 'Speed Runner', stats: { speed: 45, stamina: 25, power: 25 }, staminaLeft: 25 * 25, distance: 0, finished: false, isSpurting: false, color: '#444', symbol: 'A' },
-        { id: 'shadow_b', name: 'Bruiser', stats: { speed: 30, stamina: 70, power: 25 }, staminaLeft: 70 * 25, distance: 0, finished: false, isSpurting: false, color: '#666', symbol: 'B' },
-        { id: 'shadow_c', name: 'Elite', stats: { speed: 40, stamina: 40, power: 40 }, staminaLeft: 40 * 25, distance: 0, finished: false, isSpurting: false, color: '#222', symbol: 'C' }
+        { id: 'player', name: 'JOKER (YOU)', stats: { ...stats }, staminaLeft: stats.stamina * 25, distance: 0, finished: false, isSpurting: false, color: '#e50000', emoji: '🃏', labelColor: 'bg-[#e50000] text-white' },
+        { id: 'skull', name: 'SKULL (Bruiser)', stats: { speed: 30, stamina: 70, power: 25 }, staminaLeft: 70 * 25, distance: 0, finished: false, isSpurting: false, color: '#facc15', emoji: '☠️', labelColor: 'bg-[#facc15] text-black' },
+        { id: 'panther', name: 'PANTHER (Speed)', stats: { speed: 45, stamina: 25, power: 25 }, staminaLeft: 25 * 25, distance: 0, finished: false, isSpurting: false, color: '#fb7185', emoji: '🐆', labelColor: 'bg-[#fb7185] text-black' },
+        { id: 'fox', name: 'FOX (Elite)', stats: { speed: 40, stamina: 40, power: 40 }, staminaLeft: 40 * 25, distance: 0, finished: false, isSpurting: false, color: '#38bdf8', emoji: '🦊', labelColor: 'bg-[#38bdf8] text-black' }
      ]);
      setRaceFinished(false);
   };
@@ -88,21 +88,19 @@ export default function AllOutAttack({ onBack }) {
            let currentSpeed = r.stats.speed + (r.stats.power * 0.2);
            let spurt = r.isSpurting;
            
-           // LAST SPURT mechanic (Last 30% of track)
            if (r.distance > TRACK_LENGTH * 0.7 && !spurt && r.staminaLeft > 100) {
               spurt = true;
               if (r.id === 'player') pCutInTriggered = true;
            }
 
            if (spurt) {
-              // Power heavily boosts speed during spurt, drains stamina faster
-              currentSpeed += r.stats.power * 0.5;
+              currentSpeed += r.stats.power * 0.6;
               r.staminaLeft -= (currentSpeed * 0.08);
            } else {
               if (r.staminaLeft > 0) {
                  r.staminaLeft -= (currentSpeed * 0.03);
               } else {
-                 currentSpeed *= 0.3; // Exhausted
+                 currentSpeed *= 0.3; 
               }
            }
 
@@ -110,26 +108,24 @@ export default function AllOutAttack({ onBack }) {
            return { ...r, distance: newDist, isSpurting: spurt };
         });
 
-        // Handle Cut-in
         if (pCutInTriggered && !showCutIn) {
            setShowCutIn(true);
            setTimeout(() => setShowCutIn(false), 2000);
-           setCommentary("LAST SPURT! Joker unleashes his remaining power!");
+           setCommentary("PERSONA!! Joker activates LAST SPURT!");
         } else {
-           // Dynamic Commentary
            const sorted = [...newRunners].sort((a, b) => b.distance - a.distance);
            const leader = sorted[0];
            const percent = leader.distance / TRACK_LENGTH;
            
-           if (!showCutIn) { // Don't override cut-in text
+           if (!showCutIn) { 
               if (percent > 0.9) {
-                 setCommentary(`They are at the finish line! Can ${leader.name} hold on?!`);
+                 setCommentary(`The finish line! Can ${leader.name} hold on?!`);
               } else if (percent > 0.7) {
-                 setCommentary(`Final stretch! ${leader.name} is leading the pack!`);
+                 setCommentary(`Final stretch! ${leader.name} takes the lead!`);
               } else if (percent > 0.4) {
                  const ex = newRunners.find(r => r.staminaLeft <= 0 && !r.finished);
-                 if (ex) setCommentary(`${ex.name} is out of breath!`);
-                 else setCommentary(`${leader.name} is holding the lead!`);
+                 if (ex) setCommentary(`${ex.name} is running out of stamina!`);
+                 else setCommentary(`${leader.name} is blazing ahead!`);
               }
            }
         }
@@ -140,7 +136,6 @@ export default function AllOutAttack({ onBack }) {
      raceRef.current = requestAnimationFrame(raceLoop);
   };
 
-  // Track placements
   useEffect(() => {
      if (gameState === 'racing') {
         const finishedRunners = runners.filter(r => r.distance >= TRACK_LENGTH);
@@ -148,7 +143,7 @@ export default function AllOutAttack({ onBack }) {
            setTimeout(() => {
              setRaceFinished(true);
              setGameState('result');
-           }, 1000); // Wait 1 sec before showing result
+           }, 1000); 
         } else if (finishedRunners.length > 0) {
            const pIndex = finishedRunners.findIndex(r => r.id === 'player');
            if (pIndex !== -1 && playerPlacement === 0) {
@@ -170,7 +165,6 @@ export default function AllOutAttack({ onBack }) {
   const leaderDist = runners.length > 0 ? Math.max(...runners.map(r => r.distance)) : 0;
   const cameraDistance = leaderDist;
 
-  // Placement helper
   const getPlacement = (runner) => {
      const sorted = [...runners].sort((a,b) => b.distance - a.distance);
      const idx = sorted.findIndex(r => r.id === runner.id);
@@ -189,12 +183,15 @@ export default function AllOutAttack({ onBack }) {
       </div>
 
       <div className="w-[95%] max-w-4xl bg-black border-4 border-white p-2 md:p-4 shadow-[10px_10px_0_#e50000] relative z-10 overflow-hidden">
-        <div className="absolute top-2 left-2 bg-white text-black font-black text-[10px] md:text-sm px-2 py-1 border-2 border-black z-20 shadow-md">
+        {/* Polka dot subtle background */}
+        <div className="absolute inset-0 bg-[radial-gradient(#333_2px,transparent_2px)] [background-size:16px_16px] opacity-30 z-0"></div>
+
+        <div className="absolute top-2 left-2 bg-white text-black font-black text-[10px] md:text-sm px-2 py-1 border-2 border-black z-20 shadow-[2px_2px_0_#e50000] transform -rotate-2">
           COGNITIVE DERBY
         </div>
 
         {gameState === 'intro' && (
-           <div className="flex flex-col items-center text-center mt-12 mb-8 px-4 text-white">
+           <div className="flex flex-col items-center text-center mt-12 mb-8 px-4 text-white relative z-10">
               <h1 className="text-4xl md:text-6xl font-black italic text-[#e50000] transform -skew-x-6 drop-shadow-[2px_2px_0_white]">THIEF TRAINING SIM</h1>
               <p className="mt-4 text-sm md:text-lg">Train your Phantom Thief for 10 days.</p>
               <p className="mb-8 text-xs md:text-base text-gray-400">Balance your Speed, Stamina, and Power to win the Palace Sprint!</p>
@@ -208,86 +205,86 @@ export default function AllOutAttack({ onBack }) {
         )}
 
         {gameState === 'training' && (
-           <div className="flex flex-col md:flex-row w-full mt-10 text-white gap-4">
-              <div className="flex-1 border-2 border-white p-4">
-                 <div className="flex justify-between items-end border-b-2 border-[#e50000] mb-4 pb-2">
-                    <span className="font-black text-2xl italic text-[#e50000]">DAY {day} / {TOTAL_DAYS}</span>
+           <div className="flex flex-col md:flex-row w-full mt-10 text-white gap-6 relative z-10">
+              <div className="flex-1 bg-white text-black p-4 border-4 border-black shadow-[5px_5px_0_#e50000] transform skew-x-2">
+                 <div className="flex justify-between items-end border-b-4 border-black mb-4 pb-2">
+                    <span className="font-black text-3xl italic text-[#e50000]">DAY {day} / {TOTAL_DAYS}</span>
                  </div>
                  
-                 <div className="mb-4">
-                    <p className="font-bold text-gray-400">ENERGY (HP): {hp}/100</p>
-                    <div className="w-full h-4 bg-gray-800 border border-white mt-1">
-                       <motion.div className="h-full bg-green-500" animate={{ width: `${hp}%` }} />
+                 <div className="mb-6 transform -skew-x-2">
+                    <p className="font-black text-xl mb-1">ENERGY (HP): {hp}/100</p>
+                    <div className="w-full h-6 bg-gray-300 border-2 border-black relative overflow-hidden">
+                       <motion.div className="h-full bg-[#e50000]" animate={{ width: `${hp}%` }} />
                     </div>
-                    <p className="text-xs text-yellow-500 mt-1">Failure Risk: {Math.max(0, 100 - hp)}%</p>
+                    <p className="text-sm font-bold text-[#e50000] mt-1 italic">Failure Risk: {Math.max(0, 100 - hp)}%</p>
                  </div>
 
-                 <div className="space-y-2 font-black italic text-xl">
-                    <div className="flex justify-between"><span>SPEED:</span> <span className="text-blue-400">{stats.speed}</span></div>
-                    <div className="flex justify-between"><span>STAMINA:</span> <span className="text-green-400">{stats.stamina}</span></div>
-                    <div className="flex justify-between"><span>POWER:</span> <span className="text-red-400">{stats.power}</span></div>
+                 <div className="space-y-3 font-black italic text-2xl transform -skew-x-2">
+                    <div className="flex justify-between border-b-2 border-gray-200"><span>SPEED</span> <span className="text-blue-600">{stats.speed}</span></div>
+                    <div className="flex justify-between border-b-2 border-gray-200"><span>STAMINA</span> <span className="text-green-600">{stats.stamina}</span></div>
+                    <div className="flex justify-between border-b-2 border-gray-200"><span>POWER</span> <span className="text-red-600">{stats.power}</span></div>
                  </div>
 
-                 <div className="mt-6 border-t border-gray-600 pt-2 text-xs md:text-sm font-mono text-gray-400 h-24 overflow-hidden">
+                 <div className="mt-6 p-2 bg-black text-white text-xs md:text-sm font-mono h-24 overflow-hidden transform -skew-x-2 border-2 border-[#e50000]">
                     {log.map((l, i) => (
-                       <p key={i} className={i === 0 ? "text-white font-bold" : ""}>{l}</p>
+                       <p key={i} className={i === 0 ? "text-[#e50000] font-bold" : "text-gray-400"}>{l}</p>
                     ))}
                  </div>
               </div>
 
-              <div className="flex-1 grid grid-cols-1 gap-2">
-                 <button onClick={() => doTraining('speed')} className="bg-blue-900 border-2 border-blue-400 p-4 text-left hover:bg-blue-700 group transition-colors">
-                    <p className="font-black italic text-xl group-hover:text-white text-blue-200">TREADMILL (Speed)</p>
-                    <p className="text-xs text-blue-400">-25 HP, +15 Speed</p>
+              <div className="flex-1 grid grid-cols-1 gap-4">
+                 <button onClick={() => doTraining('speed')} className="bg-[#111] border-4 border-blue-500 p-4 text-left hover:bg-blue-600 group transition-all transform -skew-x-6 hover:-skew-x-2 hover:-translate-y-1 shadow-[4px_4px_0_black]">
+                    <p className="font-black italic text-2xl group-hover:text-white text-blue-400 drop-shadow-md">TREADMILL (Speed)</p>
+                    <p className="text-sm text-gray-300 group-hover:text-white font-bold">-25 HP, +15 Speed</p>
                  </button>
-                 <button onClick={() => doTraining('stamina')} className="bg-green-900 border-2 border-green-400 p-4 text-left hover:bg-green-700 group transition-colors">
-                    <p className="font-black italic text-xl group-hover:text-white text-green-200">MEDITATION (Stamina)</p>
-                    <p className="text-xs text-green-400">-25 HP, +15 Stamina</p>
+                 <button onClick={() => doTraining('stamina')} className="bg-[#111] border-4 border-green-500 p-4 text-left hover:bg-green-600 group transition-all transform -skew-x-6 hover:-skew-x-2 hover:-translate-y-1 shadow-[4px_4px_0_black]">
+                    <p className="font-black italic text-2xl group-hover:text-white text-green-400 drop-shadow-md">MEDITATION (Stamina)</p>
+                    <p className="text-sm text-gray-300 group-hover:text-white font-bold">-25 HP, +15 Stamina</p>
                  </button>
-                 <button onClick={() => doTraining('power')} className="bg-red-900 border-2 border-red-400 p-4 text-left hover:bg-red-700 group transition-colors">
-                    <p className="font-black italic text-xl group-hover:text-white text-red-200">WEIGHTLIFT (Power)</p>
-                    <p className="text-xs text-red-400">-25 HP, +15 Power</p>
+                 <button onClick={() => doTraining('power')} className="bg-[#111] border-4 border-red-500 p-4 text-left hover:bg-[#e50000] group transition-all transform -skew-x-6 hover:-skew-x-2 hover:-translate-y-1 shadow-[4px_4px_0_black]">
+                    <p className="font-black italic text-2xl group-hover:text-white text-red-500 drop-shadow-md">WEIGHTLIFT (Power)</p>
+                    <p className="text-sm text-gray-300 group-hover:text-white font-bold">-25 HP, +15 Power</p>
                  </button>
-                 <button onClick={() => doTraining('rest')} className="bg-gray-800 border-2 border-white p-4 text-left hover:bg-gray-600 group transition-colors mt-2">
-                    <p className="font-black italic text-xl group-hover:text-white text-gray-200">REST</p>
-                    <p className="text-xs text-gray-400">+50 HP</p>
+                 <button onClick={() => doTraining('rest')} className="bg-white border-4 border-black p-4 text-left hover:bg-yellow-400 group transition-all transform -skew-x-6 hover:-skew-x-2 hover:-translate-y-1 shadow-[4px_4px_0_black] mt-2">
+                    <p className="font-black italic text-2xl text-black drop-shadow-md">REST</p>
+                    <p className="text-sm text-gray-700 font-bold">+50 HP</p>
                  </button>
               </div>
            </div>
         )}
 
         {(gameState === 'racing' || gameState === 'result') && (
-           <div className="mt-12 mb-4 w-full text-white relative">
-              <h2 className="text-3xl font-black italic text-center mb-4 text-[#e50000]">THE PALACE SPRINT</h2>
+           <div className="mt-12 mb-4 w-full text-white relative z-10">
+              <h2 className="text-3xl md:text-4xl font-black italic text-center mb-4 text-white drop-shadow-[2px_2px_0_#e50000]">THE PALACE SPRINT</h2>
               
-              {/* SIDE SCROLLING RACE TRACK */}
-              <div className="w-full h-64 md:h-80 bg-gray-900 border-4 border-[#333] relative overflow-hidden shadow-inner flex flex-col justify-end">
+              {/* SIDE SCROLLING MEMENTOS TRACK */}
+              <div className="w-full h-64 md:h-[22rem] bg-[#1a0000] border-4 border-[#e50000] relative overflow-hidden shadow-[inset_0_0_50px_#000] flex flex-col justify-end">
                  
-                 {/* Moving Grid Background */}
+                 {/* Mementos Floor Grid */}
                  <div 
-                   className="absolute inset-0 opacity-20 bg-[repeating-linear-gradient(90deg,transparent,transparent_40px,white_40px,white_42px)]"
+                   className="absolute inset-0 bg-[repeating-linear-gradient(90deg,transparent,transparent_40px,#e50000_40px,#e50000_42px)] opacity-30 transform skew-x-[-15deg] origin-bottom scale-110"
                    style={{ backgroundPositionX: `${-cameraDistance % 42}px` }}
                  ></div>
 
-                 {/* Lane lines */}
+                 {/* Glowing Lane lines */}
                  {[0,1,2,3].map(i => (
-                    <div key={i} className="absolute w-full h-[1px] bg-white/10" style={{ bottom: `${20 + i*40}px` }}></div>
+                    <div key={i} className="absolute w-full h-[2px] bg-[#e50000] shadow-[0_0_10px_#e50000]" style={{ bottom: `${20 + i*50}px` }}></div>
                  ))}
 
-                 {/* Finish Line (moves into view) */}
+                 {/* Finish Line */}
                  <div 
-                   className="absolute top-0 h-full w-12 bg-[repeating-linear-gradient(45deg,white,white_10px,black_10px,black_20px)] border-l-4 border-red-500 z-0"
-                   style={{ left: `${70 + ((TRACK_LENGTH - cameraDistance) / 10)}%` }} // 10 units = 1% screen
+                   className="absolute top-0 h-full w-16 bg-[repeating-linear-gradient(45deg,white,white_10px,black_10px,black_20px)] border-l-8 border-yellow-400 z-0 shadow-[0_0_20px_yellow]"
+                   style={{ left: `${70 + ((TRACK_LENGTH - cameraDistance) / 10)}%` }} 
                  >
-                    <div className="absolute -left-16 top-2 text-[#e50000] font-black italic transform -rotate-90 origin-top-right text-3xl">FINISH</div>
+                    <div className="absolute -left-20 top-4 text-white drop-shadow-[2px_2px_0_black] font-black italic transform -rotate-90 origin-top-right text-4xl">FINISH</div>
                  </div>
                  
                  {/* Runners */}
                  {runners.map((r, i) => {
-                    // Leader stays at 70% of the screen width.
-                    // 1% of screen = 10 distance units
                     const leftPercent = 70 - ((cameraDistance - r.distance) / 10);
                     const placement = getPlacement(r);
+                    const isExhausted = r.staminaLeft <= 0 && !r.finished;
+                    const skewDegree = r.isSpurting ? -20 : isExhausted ? 0 : -10; // Lean forward when running fast
 
                     return (
                        <div 
@@ -295,43 +292,65 @@ export default function AllOutAttack({ onBack }) {
                          className="absolute flex items-end transition-none"
                          style={{ 
                             left: `${leftPercent}%`, 
-                            bottom: `${20 + i * 40}px`,
+                            bottom: `${20 + i * 50}px`,
                             zIndex: 10 + (4-placement) 
                          }}
                        >
-                          {/* Sprite / Avatar */}
+                          {/* Dust Trail (Behind Runner) */}
+                          {!r.finished && r.staminaLeft > 0 && (
+                             <motion.div 
+                               animate={{ x: [-10, -30], opacity: [0.8, 0], scale: [1, 2] }}
+                               transition={{ repeat: Infinity, duration: 0.3 }}
+                               className="absolute bottom-2 -left-4 w-4 h-4 bg-white rounded-full filter blur-sm"
+                             />
+                          )}
+
+                          {/* Persona 5 Diamond Avatar */}
                           <motion.div 
-                             animate={{ y: [0, -8, 0] }}
-                             transition={{ repeat: Infinity, duration: r.staminaLeft > 0 ? 0.3 : 0.6, ease: 'linear' }} // Slower bounce if exhausted
-                             className={`relative w-12 h-12 md:w-16 md:h-16 border-2 border-white shadow-[2px_2px_0_black] flex flex-col items-center justify-center font-black ${r.staminaLeft <= 0 ? 'opacity-50 grayscale' : ''}`}
-                             style={{ backgroundColor: r.color }}
+                             animate={{ y: [0, -10, 0] }}
+                             transition={{ repeat: Infinity, duration: isExhausted ? 0.6 : 0.25, ease: 'linear' }} 
+                             className={`relative w-14 h-14 md:w-20 md:h-20 bg-black border-4 border-white shadow-[4px_4px_0_black] flex flex-col items-center justify-center font-black ${isExhausted ? 'opacity-75 grayscale' : ''}`}
+                             style={{ 
+                               transform: `rotate(45deg) skew(${skewDegree}deg)`,
+                               borderColor: r.color 
+                             }}
                           >
-                             <span className="text-white text-xl md:text-3xl font-serif italic drop-shadow-md">{r.symbol}</span>
-                             <span className="absolute -bottom-5 text-[8px] md:text-[10px] text-white whitespace-nowrap bg-black px-1 border border-gray-700 font-mono">STA:{Math.max(0, Math.floor(r.staminaLeft))}</span>
+                             <div className="transform -rotate-45 text-2xl md:text-4xl drop-shadow-md">
+                                {r.emoji}
+                             </div>
                           </motion.div>
+
+                          {/* Dynamic Labels Overlay (Outside the rotating box to stay readable) */}
+                          <div className={`absolute -bottom-4 -right-12 md:-right-16 text-[8px] md:text-xs font-black px-2 py-1 border-2 border-black whitespace-nowrap transform -skew-x-12 z-20 ${r.labelColor} shadow-[2px_2px_0_black]`}>
+                             {r.name}
+                          </div>
+                          
+                          <div className="absolute -bottom-8 -right-4 text-[10px] md:text-xs font-mono font-bold text-white bg-black px-1 border border-white z-20">
+                             STA: {Math.max(0, Math.floor(r.staminaLeft))}
+                          </div>
 
                           {/* Skill Cut-In / Fire effect */}
                           {r.isSpurting && !r.finished && (
                              <motion.div 
                                initial={{ opacity: 0, scale: 0 }}
-                               animate={{ opacity: [0, 1, 0], scale: [1, 1.5, 1] }}
-                               transition={{ repeat: Infinity, duration: 0.5 }}
-                               className="absolute -right-4 md:-right-6 text-2xl md:text-4xl filter drop-shadow-[0_0_5px_red]"
+                               animate={{ opacity: [0, 1, 0], scale: [1, 2, 1] }}
+                               transition={{ repeat: Infinity, duration: 0.4 }}
+                               className="absolute -right-6 md:-right-10 top-0 text-3xl md:text-5xl filter drop-shadow-[0_0_10px_#e50000]"
                              >
                                🔥
                              </motion.div>
                           )}
 
                           {/* Placement Marker */}
-                          <div className={`absolute -top-4 -left-2 w-6 h-6 flex items-center justify-center text-xs font-black border-2 border-black rounded-full shadow-sm
-                             ${placement === 1 ? 'bg-yellow-400 text-black' : placement === 2 ? 'bg-gray-300 text-black' : placement === 3 ? 'bg-orange-400 text-black' : 'bg-black text-white'}`}
+                          <div className={`absolute -top-6 -left-4 w-8 h-8 flex items-center justify-center text-sm md:text-base font-black border-4 border-black rounded-full shadow-lg z-30
+                             ${placement === 1 ? 'bg-yellow-400 text-black' : placement === 2 ? 'bg-gray-300 text-black' : placement === 3 ? 'bg-orange-400 text-black' : 'bg-white text-black'}`}
                           >
                              {placement}
                           </div>
 
-                          {/* Sweat/Exhaustion marks */}
-                          {r.staminaLeft <= 0 && !r.finished && (
-                             <div className="absolute -top-6 right-0 text-blue-300 animate-bounce">💦</div>
+                          {/* Exhaustion marks */}
+                          {isExhausted && (
+                             <div className="absolute -top-8 right-0 text-blue-300 animate-bounce text-xl">💦</div>
                           )}
                        </div>
                     );
@@ -339,29 +358,30 @@ export default function AllOutAttack({ onBack }) {
               </div>
 
               {/* LIVE COMMENTARY BOX */}
-              <div className="w-full bg-black border-4 border-white mt-4 p-2 md:p-4 shadow-[4px_4px_0_#e50000]">
-                 <div className="flex items-center gap-2">
-                    <div className="w-3 h-3 bg-red-500 rounded-full animate-pulse"></div>
-                    <span className="text-[#e50000] font-black italic text-sm tracking-widest">LIVE</span>
+              <div className="w-full bg-white text-black border-4 border-black mt-4 p-2 md:p-4 shadow-[5px_5px_0_#e50000] transform -skew-x-2">
+                 <div className="flex items-center gap-2 border-b-2 border-gray-200 pb-1 mb-2">
+                    <div className="w-4 h-4 bg-red-500 rounded-full animate-pulse shadow-[0_0_5px_red]"></div>
+                    <span className="text-[#e50000] font-black italic text-sm md:text-base tracking-widest">LIVE COMMENTARY</span>
                  </div>
-                 <p className="text-white font-bold font-mono text-sm md:text-lg mt-1 tracking-tight uppercase">
-                    {commentary}
+                 <p className="text-black font-black font-serif italic text-lg md:text-2xl uppercase tracking-tighter">
+                    "{commentary}"
                  </p>
               </div>
 
-              {/* SKILL CUT IN OVERLAY */}
+              {/* PERSONA SKILL CUT-IN */}
               <AnimatePresence>
                  {showCutIn && (
                     <motion.div 
-                      initial={{ x: -1000, skewX: -30, opacity: 0 }}
-                      animate={{ x: 0, skewX: -10, opacity: 1 }}
-                      exit={{ x: 1000, opacity: 0 }}
-                      transition={{ type: "spring", damping: 12 }}
-                      className="absolute top-1/4 left-0 w-full bg-[#e50000] border-y-4 border-white py-4 z-40 overflow-hidden shadow-2xl flex items-center justify-center"
+                      initial={{ x: -2000, skewX: -45 }}
+                      animate={{ x: 0, skewX: -45 }}
+                      exit={{ x: 2000 }}
+                      transition={{ type: "spring", damping: 15 }}
+                      className="fixed top-1/3 -left-20 w-[150vw] bg-[#e50000] border-y-8 border-white py-12 z-50 overflow-hidden shadow-2xl flex items-center justify-center"
                     >
-                       <div className="w-full h-full absolute bg-[repeating-linear-gradient(45deg,transparent,transparent_10px,black_10px,black_20px)] opacity-20"></div>
-                       <h2 className="text-3xl md:text-6xl text-white font-black italic drop-shadow-[4px_4px_0_black] z-10 whitespace-nowrap tracking-tighter">
-                          LAST SPURT ACTIVATED!!
+                       {/* High contrast polka dots */}
+                       <div className="w-full h-full absolute bg-[radial-gradient(black_4px,transparent_4px)] [background-size:16px_16px] opacity-40"></div>
+                       <h2 className="text-5xl md:text-8xl text-white font-black italic drop-shadow-[5px_5px_0_black] z-10 whitespace-nowrap tracking-tighter">
+                          LAST SPURT!! PERSONA!!
                        </h2>
                     </motion.div>
                  )}
@@ -375,32 +395,41 @@ export default function AllOutAttack({ onBack }) {
            <motion.div 
              initial={{ opacity: 0 }}
              animate={{ opacity: 1 }}
-             className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm px-4"
+             className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 backdrop-blur-md px-4"
            >
+             {/* Diagonal stripe background */}
+             <div className="absolute inset-0 bg-[repeating-linear-gradient(45deg,transparent,transparent_20px,rgba(229,0,0,0.1)_20px,rgba(229,0,0,0.1)_40px)] z-0"></div>
+             
              <motion.div 
-               initial={{ scale: 0.5, y: 100 }}
-               animate={{ scale: 1, y: 0 }}
-               className="bg-black text-white p-8 md:p-12 border-4 md:border-8 border-[#e50000] shadow-[15px_15px_0_white] flex flex-col items-center max-w-lg text-center transform -skew-x-2"
+               initial={{ scale: 0.5, y: 100, rotate: -5 }}
+               animate={{ scale: 1, y: 0, rotate: -2 }}
+               className="bg-white text-black p-8 md:p-12 border-8 border-black shadow-[20px_20px_0_#e50000] flex flex-col items-center max-w-lg text-center z-10"
              >
-                <h2 className="text-4xl md:text-6xl font-black italic mb-4">
+                <div className="absolute -top-6 -left-6 bg-[#e50000] text-white px-4 py-2 font-black text-2xl border-4 border-black transform -rotate-12 shadow-[4px_4px_0_black]">
+                   RESULT
+                </div>
+                
+                <h2 className="text-5xl md:text-7xl font-black italic mb-2 mt-4 tracking-tighter">
                    {playerPlacement === 1 ? '1ST PLACE!' : playerPlacement === 2 ? '2ND PLACE!' : playerPlacement === 3 ? '3RD PLACE!' : 'LAST PLACE...'}
                 </h2>
                 
+                <div className="w-full h-2 bg-black mb-6"></div>
+
                 {playerPlacement === 1 ? (
-                   <p className="text-[#e50000] font-bold text-lg mb-6">Your training paid off! A spectacular victory!</p>
+                   <p className="text-[#e50000] font-bold text-xl mb-6 italic">A SPECTACULAR THEFT! THEY NEVER SAW IT COMING!</p>
                 ) : (
-                   <p className="text-gray-400 font-bold text-lg mb-6">You didn't win. Tweak your training strategy next time!</p>
+                   <p className="text-gray-600 font-bold text-xl mb-6 italic">YOU FELL BEHIND. TRAIN HARDER NEXT TIME!</p>
                 )}
 
-                <div className="flex gap-4 font-black italic text-xl mb-8">
-                   <div className="text-blue-400">SPD: {stats.speed}</div>
-                   <div className="text-green-400">STA: {stats.stamina}</div>
-                   <div className="text-red-400">POW: {stats.power}</div>
+                <div className="flex gap-4 font-black italic text-2xl mb-8 border-4 border-black p-4 bg-gray-100">
+                   <div className="text-blue-600">SPD: {stats.speed}</div>
+                   <div className="text-green-600">STA: {stats.stamina}</div>
+                   <div className="text-red-600">POW: {stats.power}</div>
                 </div>
 
                 <button 
                   onClick={resetGame}
-                  className="bg-white text-black text-2xl font-black italic px-8 py-3 hover:bg-[#e50000] hover:text-white transition-colors border-2 border-black"
+                  className="bg-[#e50000] text-white text-3xl font-black italic px-10 py-4 hover:bg-black transition-colors border-4 border-black shadow-[6px_6px_0_black] transform skew-x-[-10deg] hover:translate-y-1 hover:shadow-[2px_2px_0_black]"
                 >
                   PLAY AGAIN
                 </button>
