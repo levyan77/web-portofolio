@@ -98,7 +98,7 @@ export default function ModeTransition({ isTriggered, onComplete, targetMode }) 
                    transition={{ duration: 1.6, times: [0, 0.25, 0.5, 0.8, 1], ease: "easeInOut" }}
                    className="absolute w-20 h-20 bg-[#00A8E8] rounded-full z-10 border-[20px] border-black flex items-center justify-center"
                 >
-                   <span className="font-black italic text-black text-[2px]">DARK HOUR</span>
+                   <span className="font-black italic text-black text-[2px]">PERSONAL HOUR</span>
                 </motion.div>
 
                 {/* Second delayed ripple */}
