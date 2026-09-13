@@ -54,7 +54,7 @@ export default function ModeTransition({ isTriggered, onComplete, targetMode }) 
                    transition={{ duration: 1.6, times: [0, 0.4, 0.6, 1], ease: "easeInOut" }}
                    className="absolute top-0 w-full bg-yellow-400 z-10 border-b-8 border-black flex items-end justify-center overflow-hidden"
                 >
-                   <span className="font-black italic text-black text-6xl mb-4 opacity-50">MAYONAKA TV</span>
+                   <span className="font-black italic text-black text-6xl mb-4 opacity-50">PORTFOLIO BROADCAST</span>
                 </motion.div>
                 
                 <motion.div 
@@ -63,7 +63,7 @@ export default function ModeTransition({ isTriggered, onComplete, targetMode }) 
                    transition={{ duration: 1.6, times: [0, 0.4, 0.6, 1], ease: "easeInOut" }}
                    className="absolute bottom-0 w-full bg-yellow-400 z-10 border-t-8 border-black flex items-start justify-center overflow-hidden"
                 >
-                   <span className="font-black italic text-black text-6xl mt-4 opacity-50">CHANNEL 4</span>
+                   <span className="font-black italic text-black text-6xl mt-4 opacity-50">PRO MODE ENGAGED</span>
                 </motion.div>
 
                 {/* CRT Static Flash in the middle */}
