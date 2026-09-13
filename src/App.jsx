@@ -16,6 +16,7 @@ function App() {
   const [pendingMode, setPendingMode] = useState(null);
   const sfxRef = React.useRef(null);
   const glassSfxRef = React.useRef(null);
+  const hobbySfxRef = React.useRef(null);
 
   const getNextMode = (current) => {
     if (current === 'professional') return 'hobby';
@@ -29,7 +30,10 @@ function App() {
     if (newMode === 'metaverse' && glassSfxRef.current) {
       glassSfxRef.current.currentTime = 0;
       glassSfxRef.current.play().catch(e => console.log('SFX block', e));
-    } else if (sfxRef.current) {
+    } else if (newMode === 'hobby' && hobbySfxRef.current) {
+      hobbySfxRef.current.currentTime = 0;
+      hobbySfxRef.current.play().catch(e => console.log('SFX block', e));
+    } else if (newMode === 'professional' && sfxRef.current) {
       sfxRef.current.currentTime = 0;
       sfxRef.current.play().catch(e => console.log('SFX block', e));
     }
@@ -135,6 +139,7 @@ function App() {
       {/* SFX Audio */}
       <audio ref={sfxRef} src="./transition-sfx.mp3" preload="auto" style={{ display: 'none' }} />
       <audio ref={glassSfxRef} src="./glass-sfx.mp3" preload="auto" style={{ display: 'none' }} />
+      <audio ref={hobbySfxRef} src="./hobby-sfx.mp3" preload="auto" style={{ display: 'none' }} />
     </div>
   );
 }
