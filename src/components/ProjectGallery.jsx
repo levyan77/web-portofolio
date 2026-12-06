@@ -60,10 +60,10 @@ const projectsData = [
   },
   {
     id: 4,
-    title: "Ninja Kita Levy",
+    title: "Ninja Kita (TS Edition)",
     description: (
       <>
-        Proyek interaktif / game berbasis web atau aplikasi profil bertema <span className="text-[var(--color-persona-orange)] uppercase font-black">Ninja</span>. Menampilkan kemampuan styling dan interaksi DOM dasar.
+        Game <span className="text-black bg-[var(--color-persona-yellow)] px-1">Turn-Based RPG 2D</span> bertema Ninja yang dimigrasi penuh ke <span className="text-[var(--color-persona-blue)] font-black">Vite + TypeScript + Phaser 4</span> dengan arsitektur <span className="text-[var(--color-persona-orange)] uppercase font-black">Modular OOP</span>. Dilengkapi sistem Equipment, Jurus (Buff/Debuff/Crit), <i>Dual Persistence</i> (<span className="text-black bg-white px-1 border-2 border-black font-black">IndexedDB</span> & Base64 Backup), serta efek <i>Juice</i> (Particles, Camera Shake, Hit Pause & Dynamic Zoom).
       </>
     ),
     link: "https://github.com/levyan77/NinjaKitaLevy",
