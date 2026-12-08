@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, Suspense } from 'react';
+import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { OrbitControls, Text, Float, ContactShadows, Environment, Html, useTexture } from '@react-three/drei';
@@ -331,14 +332,22 @@ const ProjectGallery = ({ isActive }) => {
     setIsMobile(checkMobile());
   }, []);
 
-  // Paksa kursor muncul saat modal terbuka
+  // Paksa kursor muncul saat modal terbuka & izinkan tutup via tombol ESC
   useEffect(() => {
-    if (activeProject) {
-      if (document.pointerLockElement) {
-        document.exitPointerLock();
-      }
-      document.body.style.cursor = 'default';
+    if (!activeProject) return;
+
+    if (document.pointerLockElement) {
+      document.exitPointerLock();
     }
+    document.body.style.cursor = 'default';
+
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        setActiveProject(null);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
   }, [activeProject]);
 
   return (
@@ -377,56 +386,79 @@ const ProjectGallery = ({ isActive }) => {
         </Canvas>
       </div>
 
-      {/* Project Detail Modal Overlay */}
-      <AnimatePresence>
-        {activeProject && (
-          <motion.div 
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="absolute inset-0 bg-black/70 z-40 flex items-center justify-center p-4"
-          >
-            <motion.div 
-              initial={{ opacity: 0, scale: 0.9, y: 50 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.9, y: 50 }}
-              transition={{ type: "spring", damping: 20 }}
-              className="w-full max-w-2xl bg-white border-4 border-black shadow-[10px_10px_0px_#ffe400] p-1 pointer-events-auto"
+      {/* Project Detail Modal Overlay — di-render via Portal ke document.body agar bebas dari z-10 <main> & selalu di atas MusicPlayer/Navbar */}
+      {createPortal(
+        <AnimatePresence>
+          {activeProject && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setActiveProject(null)}
+              className="fixed inset-0 bg-black/75 z-[100] flex items-center justify-center p-3 sm:p-6"
             >
-            <div className="border-4 border-double border-black p-6 flex flex-col md:flex-row gap-6 h-full relative">
-              <button 
-                onClick={() => setActiveProject(null)}
-                className="absolute -top-5 -right-5 bg-red-600 text-white w-12 h-12 text-xl font-bold border-4 border-black hover:bg-red-700 rounded-full z-50 transform hover:scale-110 transition-transform"
+              <motion.div
+                initial={{ opacity: 0, scale: 0.92, y: 30 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.92, y: 30 }}
+                transition={{ type: 'spring', damping: 22 }}
+                onClick={(e) => e.stopPropagation()}
+                className="w-full max-w-2xl max-h-[85dvh] bg-white border-4 border-black shadow-[8px_8px_0px_#ffe400] p-1 pointer-events-auto flex flex-col"
               >
-                X
-              </button>
-              
-                <div className="flex-1 flex flex-col">
-                  <h3 className="font-serif-p4 text-2xl md:text-3xl uppercase mb-3 leading-tight">
-                    <span className="bg-black text-[#ffe400] px-2 mr-2 inline-block mb-1 md:mb-0">PROJECT:</span> 
-                    {activeProject.title}
-                  </h3>
-                  <p className="font-bold text-lg md:text-xl leading-relaxed mb-8 text-gray-800 flex-grow">
-                    {activeProject.description}
-                  </p>
-                  
-                  <div className="flex flex-col sm:flex-row gap-4 mt-auto">
-                    {activeProject.link && (
-                      <a href={activeProject.link} target="_blank" rel="noreferrer" className="bg-black text-white font-bold py-3 sm:py-2 px-2 md:px-6 hover:bg-[#ff7b00] transition-colors border-2 border-black uppercase text-sm transform -skew-x-12 w-full text-center">
+                <div className="border-4 border-double border-black p-4 sm:p-6 flex flex-col max-h-[calc(85dvh-16px)] relative">
+                  {/* Header sticky: judul + tombol X selalu terlihat di dalam frame */}
+                  <div className="flex items-start justify-between gap-3 mb-3 shrink-0">
+                    <h3 className="font-serif-p4 text-xl sm:text-2xl md:text-3xl uppercase leading-tight text-black">
+                      <span className="bg-black text-[#ffe400] px-2 mr-2 inline-block mb-1 md:mb-0">PROJECT:</span>
+                      {activeProject.title}
+                    </h3>
+                    <button
+                      type="button"
+                      aria-label="Tutup dialog"
+                      onClick={() => setActiveProject(null)}
+                      className="shrink-0 bg-red-600 text-white w-10 h-10 sm:w-11 sm:h-11 text-lg sm:text-xl font-black border-4 border-black hover:bg-red-700 active:scale-95 rounded-full flex items-center justify-center transition-transform cursor-pointer shadow-[3px_3px_0px_#000]"
+                    >
+                      ✕
+                    </button>
+                  </div>
+
+                  {/* Area deskripsi scrollable jika konten panjang di layar HP kecil */}
+                  <div className="overflow-y-auto pr-1 mb-5 flex-1 min-h-0">
+                    <p className="font-bold text-base sm:text-lg md:text-xl leading-relaxed text-gray-800">
+                      {activeProject.description}
+                    </p>
+                  </div>
+
+                  {/* Tombol aksi selalu tampil di bagian bawah modal */}
+                  <div className="flex flex-col sm:flex-row gap-3 shrink-0 pt-2 border-t-2 border-black/10">
+                    {activeProject.link && activeProject.link !== '#' && (
+                      <a
+                        href={activeProject.link}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="bg-black text-white font-bold py-2.5 px-4 md:px-6 hover:bg-[#ff7b00] transition-colors border-2 border-black uppercase text-sm transform -skew-x-12 w-full text-center"
+                      >
                         <div className="skew-x-12">View Source</div>
                       </a>
                     )}
                     {activeProject.demo && (
-                      <a href={activeProject.demo} target="_blank" rel="noreferrer" className="bg-black text-[#ffe400] font-bold py-3 sm:py-2 px-2 md:px-6 hover:bg-[#ff7b00] hover:text-white transition-colors border-2 border-black uppercase text-sm transform -skew-x-12 w-full text-center">
+                      <a
+                        href={activeProject.demo}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="bg-black text-[#ffe400] font-bold py-2.5 px-4 md:px-6 hover:bg-[#ff7b00] hover:text-white transition-colors border-2 border-black uppercase text-sm transform -skew-x-12 w-full text-center"
+                      >
                         <div className="skew-x-12">Live Demo</div>
                       </a>
                     )}
                   </div>
-                </div></div>
+                </div>
+              </motion.div>
             </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+          )}
+        </AnimatePresence>,
+        document.body
+      )}
     </div>
   );
 };
