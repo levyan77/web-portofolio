@@ -1,13 +1,22 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, lazy, Suspense } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 
-import AllOutAttack from '../games/AllOutAttack';
-import PhantomRunner from '../games/PhantomRunner';
-import PhantomRacing from '../games/PhantomRacing';
-import PhantomTetris from '../games/PhantomTetris';
-import VelvetDuel from '../games/VelvetDuel';
-import Lockpick from '../games/Lockpick';
-import PersonaChess from '../games/PersonaChess';
+// Lazy-load setiap mini-game agar chunk game & chess.js hanya diunduh saat dipilih
+const AllOutAttack = lazy(() => import('../games/AllOutAttack'));
+const PhantomRunner = lazy(() => import('../games/PhantomRunner'));
+const PhantomRacing = lazy(() => import('../games/PhantomRacing'));
+const PhantomTetris = lazy(() => import('../games/PhantomTetris'));
+const VelvetDuel = lazy(() => import('../games/VelvetDuel'));
+const Lockpick = lazy(() => import('../games/Lockpick'));
+const PersonaChess = lazy(() => import('../games/PersonaChess'));
+
+const GameLoader = () => (
+  <div className="w-full h-[calc(100dvh-6rem)] flex items-center justify-center">
+    <div className="bg-black text-white border-4 border-[#e50000] px-6 py-3 font-black italic text-xl tracking-widest transform -skew-x-12 shadow-[6px_6px_0_white] animate-pulse">
+      <span className="inline-block skew-x-12">LOADING ARCADE...</span>
+    </div>
+  </div>
+);
 
 export default function MetaverseMode() {
   const [activeGame, setActiveGame] = useState(null); 
@@ -31,7 +40,7 @@ export default function MetaverseMode() {
       color: 'bg-[#e50000]',
       textColor: 'text-[#e50000]',
       status: 'AVAILABLE',
-      component: <AllOutAttack onBack={() => setActiveGame(null)} />
+      Component: AllOutAttack
     },
     {
       id: 'runner',
@@ -41,7 +50,7 @@ export default function MetaverseMode() {
       color: 'bg-[#00ffff]',
       textColor: 'text-[#00ffff]',
       status: 'AVAILABLE',
-      component: <PhantomRunner onBack={() => setActiveGame(null)} />
+      Component: PhantomRunner
     },
     {
       id: 'racing',
@@ -51,7 +60,7 @@ export default function MetaverseMode() {
       color: 'bg-[#0000e5]',
       textColor: 'text-[#0000e5]',
       status: 'AVAILABLE',
-      component: <PhantomRacing onBack={() => setActiveGame(null)} />
+      Component: PhantomRacing
     },
     {
       id: 'tetris',
@@ -61,7 +70,7 @@ export default function MetaverseMode() {
       color: 'bg-yellow-400',
       textColor: 'text-yellow-400',
       status: 'AVAILABLE',
-      component: <PhantomTetris onBack={() => setActiveGame(null)} />
+      Component: PhantomTetris
     },
     {
       id: 'cards',
@@ -71,7 +80,7 @@ export default function MetaverseMode() {
       color: 'bg-blue-800',
       textColor: 'text-blue-500',
       status: 'AVAILABLE',
-      component: <VelvetDuel onBack={() => setActiveGame(null)} />
+      Component: VelvetDuel
     },
     {
       id: 'lockpick',
@@ -81,7 +90,7 @@ export default function MetaverseMode() {
       color: 'bg-orange-500',
       textColor: 'text-orange-500',
       status: 'AVAILABLE',
-      component: <Lockpick onBack={() => setActiveGame(null)} />
+      Component: Lockpick
     },
     {
       id: 'chess',
@@ -91,11 +100,12 @@ export default function MetaverseMode() {
       color: 'bg-purple-600',
       textColor: 'text-purple-400',
       status: 'AVAILABLE',
-      component: <PersonaChess onBack={() => setActiveGame(null)} />
+      Component: PersonaChess
     }
   ];
 
   const preview = hoveredGame ? games.find(g => g.id === hoveredGame) : games[0];
+  const ActiveGameComponent = activeGame ? games.find(g => g.id === activeGame)?.Component : null;
 
   return (
     <div className="w-full text-white min-h-screen relative z-20 overflow-hidden bg-[#a30000] flex flex-col">
@@ -195,7 +205,11 @@ export default function MetaverseMode() {
             exit={{ opacity: 0, scale: 1.1 }}
             className="w-full min-h-screen bg-[#050505] pt-16 md:pt-24"
           >
-            {games.find(g => g.id === activeGame)?.component}
+            {ActiveGameComponent && (
+              <Suspense fallback={<GameLoader />}>
+                <ActiveGameComponent onBack={() => setActiveGame(null)} />
+              </Suspense>
+            )}
           </motion.div>
         )}
       </AnimatePresence>

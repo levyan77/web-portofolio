@@ -50,6 +50,7 @@
   opacity: 0;
   z-index: 50;
   pointer-events: none;
+  will-change: opacity;
   animation: flicker 0.15s infinite;
 }
 
@@ -115,6 +116,7 @@
     #ffdb00 15deg 30deg
   );
   transform: translate(-50%, -50%);
+  will-change: transform;
   animation: rotateSunburst 60s linear infinite;
   z-index: -1;
   opacity: 0.6;
@@ -123,6 +125,13 @@
 @keyframes rotateSunburst {
   0% { transform: translate(-50%, -50%) rotate(0deg); }
   100% { transform: translate(-50%, -50%) rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bg-sunburst,
+  .crt-overlay::after {
+    animation: none;
+  }
 }
 
 .font-serif-p4 {

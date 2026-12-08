@@ -133,7 +133,7 @@ export default function HobbyMode() {
                {/* Avatar & Header */}
                <div className="flex flex-col items-center gap-3 shrink-0 relative z-10" style={{ transform: 'translateZ(30px)' }}>
                   <div className="w-32 h-32 md:w-40 md:h-40 border-4 border-[#66c0f4] p-1 bg-[#171a21] shadow-[4px_4px_0_#66c0f4] transform -skew-x-6 group-hover:skew-x-0 transition-transform duration-300">
-                     <img src="./steam-avatar.png" alt="Nizama Avatar" className="w-full h-full object-cover transform skew-x-6 group-hover:skew-x-0 transition-transform duration-300" />
+                     <img src="./steam-avatar.png" alt="Nizama Avatar" loading="lazy" decoding="async" className="w-full h-full object-cover transform skew-x-6 group-hover:skew-x-0 transition-transform duration-300" />
                   </div>
                   <div className="text-center mt-2">
                      <h2 className="text-2xl md:text-3xl font-black italic text-white flex items-center justify-center gap-2 drop-shadow-[2px_2px_0_#66c0f4]">Nizama</h2>
@@ -189,7 +189,7 @@ export default function HobbyMode() {
                <div className="flex items-center gap-4 relative z-10" style={{ transform: 'translateZ(30px)' }}>
                  <div className="relative">
                    <div className="w-20 h-20 md:w-24 md:h-24 rounded-full overflow-hidden border-2 border-[#5865F2] shadow-[0_0_10px_#5865F2]">
-                     <img src="./discord-avatar.png" alt="Discord Avatar" className="w-full h-full object-cover" />
+                     <img src="./discord-avatar.png" alt="Discord Avatar" loading="lazy" decoding="async" className="w-full h-full object-cover" />
                    </div>
                    {/* Status indicator */}
                    <div className="absolute bottom-0 right-0 w-6 h-6 bg-green-500 border-4 border-[#1e1f22] rounded-full shadow-[0_0_5px_#22c55e]"></div>
@@ -263,7 +263,7 @@ export default function HobbyMode() {
                
                <div className="bg-[#272727] rounded-lg overflow-hidden flex-1 flex flex-col" style={{ transform: 'translateZ(10px)' }}>
                   <div className="w-full aspect-video bg-gray-800 relative flex items-center justify-center group-hover:bg-gray-700 transition overflow-hidden">
-                     <img src="https://img.youtube.com/vi/4d6x1CIgLSc/hqdefault.jpg" alt="Video Thumbnail" className="absolute inset-0 w-full h-full object-cover opacity-80 group-hover:opacity-100 group-hover:scale-105 transition duration-500" />
+                     <img src="https://img.youtube.com/vi/4d6x1CIgLSc/hqdefault.jpg" alt="Video Thumbnail" loading="lazy" decoding="async" className="absolute inset-0 w-full h-full object-cover opacity-80 group-hover:opacity-100 group-hover:scale-105 transition duration-500" />
                      <span className="text-white text-4xl opacity-80 z-10 drop-shadow-lg group-hover:text-red-500 transition-colors">▶</span>
                      <div className="absolute bottom-1 right-1 bg-black/80 px-1 text-xs text-white z-10">0:57</div>
                   </div>
@@ -341,7 +341,7 @@ export default function HobbyMode() {
                  
                  {/* Image Background */}
                  <div className="absolute inset-0 z-0 bg-black">
-                   <img src={game.image} alt={game.name} className="w-full h-full object-cover opacity-50 group-hover:opacity-100 group-hover:scale-105 transition-all duration-700 ease-out" />
+                   <img src={game.image} alt={game.name} loading="lazy" decoding="async" className="w-full h-full object-cover opacity-50 group-hover:opacity-100 group-hover:scale-105 transition-all duration-700 ease-out" />
                    {/* Gradient Overlay for text readability */}
                    <div className={`absolute inset-0 bg-gradient-to-t ${game.color} opacity-90 group-hover:opacity-60 transition-opacity duration-300`}></div>
                  </div>

@@ -99,6 +99,24 @@ const projectsData = [
   }
 ];
 
+// Sub-komponen layar TV agar useTexture dipanggil secara unconditional (Rules of Hooks) & hanya 1x per kartu
+const ProjectScreen = ({ image, screenSize }) => {
+  const texture = useTexture(image);
+  const size = screenSize || [3.6, 2.2];
+  return (
+    <>
+      <mesh position={[0, 0, 0.11]}>
+        <planeGeometry args={size} />
+        <meshBasicMaterial map={texture} />
+      </mesh>
+      <mesh position={[0, 0, -0.11]} rotation={[0, Math.PI, 0]}>
+        <planeGeometry args={size} />
+        <meshBasicMaterial map={texture} />
+      </mesh>
+    </>
+  );
+};
+
 // Reusable 3D Card Component
 const ProjectCard3D = ({ project, index, total, onClick, isMobile }) => {
   const meshRef = useRef();
@@ -107,10 +125,6 @@ const ProjectCard3D = ({ project, index, total, onClick, isMobile }) => {
   const angle = (index / total) * Math.PI * 2;
   const x = Math.sin(angle) * radius;
   const z = Math.cos(angle) * radius;
-
-  useFrame((state) => {
-    // Optional: make them slowly rotate or bob if Float isn't enough
-  });
 
   return (
     <group position={[x, 0, z]} rotation={[0, angle, 0]}>
@@ -147,16 +161,7 @@ const ProjectCard3D = ({ project, index, total, onClick, isMobile }) => {
 
           {/* Jika ada gambar preview, tampilkan sebagai layar TV (DEPAN & BELAKANG) */}
           {project.image ? (
-            <>
-              <mesh position={[0, 0, 0.11]}>
-                <planeGeometry args={project.screenSize || [3.6, 2.2]} />
-                <meshBasicMaterial map={useTexture(project.image)} />
-              </mesh>
-              <mesh position={[0, 0, -0.11]} rotation={[0, Math.PI, 0]}>
-                <planeGeometry args={project.screenSize || [3.6, 2.2]} />
-                <meshBasicMaterial map={useTexture(project.image)} />
-              </mesh>
-            </>
+            <ProjectScreen image={project.image} screenSize={project.screenSize} />
           ) : null}
 
           {/* Nameplate Base (Papan nama hitam di atas TV) */}
